@@ -103,7 +103,7 @@ const UI_TEXT = {
     forecastTitle: '短期予測',
     forecastDesc: '選択したSitRep時点の短期予測です。最新日ではLightGBMの機械学習予測・Branching・アンサンブルを比較できます。',
     finalSizeTitle: 'アウトブレイク最終サイズ・終息時期推定',
-    finalSizeDesc: 'AI支援の近未来予測をBranching processに接続し、最終報告確定例と42日間連続ゼロ到達日を確率的に試算します。',
+    finalSizeDesc: '過去のEVD流行プロファイル、直近Rt、接触者フォロー、地域別活動性を統合し、最終報告確定例と42日間連続ゼロ到達日を確率的に試算します。',
     responseTimelineTitle: '対応指標の推移',
     responseTimelineDesc: 'SitRepから抽出した対応指標です。報告内容により、国全体、州レベル、またはオペレーションサイト単位の値が含まれます。',
     rwiTitle: 'RWIとエボラ症例',
@@ -169,7 +169,7 @@ const UI_TEXT = {
     forecastTitle: 'Short-term projection',
     forecastDesc: 'Short-term incidence projections: LightGBM, branching and validated ensemble for the latest SitRep.',
     finalSizeTitle: 'Final outbreak size and end-date estimate',
-    finalSizeDesc: 'AI-assisted near-term forecasts are linked to a branching process to estimate the final reported size and the 42-day zero-case threshold.',
+    finalSizeDesc: 'Historical EVD outbreak profiles, recent Rt, contact follow-up and health-zone activity are combined to estimate the final reported size and the 42-day zero-case threshold.',
     responseTimelineTitle: 'Response timeline',
     responseTimelineDesc: 'Selected response indicators extracted from SitReps. Values may be national, province-level, or operational-site summaries depending on what was reported.',
     rwiTitle: 'RWI vs Ebola cases',
@@ -241,9 +241,9 @@ function finalSizeScenarioLabel(key) {
   const item = labelsFromJson && labelsFromJson[key];
   if (item && item[currentLang]) return item[currentLang];
   const labels = {
-    ja: { ai_branching: 'AI＋Branching', branching: 'Branching process単独', optimistic: '制御改善', persistent: '伝播持続', ensemble: 'Ensemble（推奨）', historical_ai: 'AI支援による過去流行マッチング', baseline: '現状維持', improved: '制御改善', delayed: '制御遅延' },
-    en: { ai_branching: 'AI + Branching', branching: 'Branching process only', optimistic: 'Improved control', persistent: 'Persistent transmission', ensemble: 'Ensemble (recommended)', historical_ai: 'AI-assisted historical matching', baseline: 'Baseline', improved: 'Improved control', delayed: 'Delayed control' },
-    fr: { ai_branching: 'IA + branchement', branching: 'Branchement seul', optimistic: 'Contrôle renforcé', persistent: 'Transmission persistante', ensemble: 'Ensemble (recommandé)', historical_ai: 'Appariement historique assisté par IA', baseline: 'Scénario de référence', improved: 'Contrôle renforcé', delayed: 'Contrôle retardé' }
+    ja: { ensemble: 'AI総合アンサンブル', historical_ai: '過去流行マッチング', ai_branching: 'AI＋Branching', branching: 'Branching process単独', optimistic: '制御改善', persistent: '伝播持続', baseline: '現状維持', improved: '制御改善', delayed: '制御遅延' },
+    en: { ensemble: 'AI ensemble', historical_ai: 'Historical-outbreak matching', ai_branching: 'AI + Branching', branching: 'Branching process only', optimistic: 'Improved control', persistent: 'Persistent transmission', baseline: 'Baseline', improved: 'Improved control', delayed: 'Delayed control' },
+    fr: { ensemble: 'Ensemble IA', historical_ai: 'Appariement épidémies historiques', ai_branching: 'IA + branchement', branching: 'Branchement seul', optimistic: 'Contrôle renforcé', persistent: 'Transmission persistante', baseline: 'Scénario de référence', improved: 'Contrôle renforcé', delayed: 'Contrôle retardé' }
   };
   return (labels[currentLang] && labels[currentLang][key]) || key;
 }
@@ -255,9 +255,9 @@ function refreshFinalSizeScenarioOptions() {
   const allKeys = available ? Object.keys(available) : ['branching'];
   const activeRecord = getFinalSizeProjectionRecord(selectedCaseDate());
   const modelKeys = allKeys.filter(key => activeRecord && activeRecord.models && activeRecord.models[key]);
-  const preferred = ['ai_branching', 'branching', 'optimistic', 'persistent', 'ai_linked', 'ai_improved', 'ai_delayed'];
+  const preferred = ['ensemble', 'historical_ai', 'ai_branching', 'branching', 'optimistic', 'persistent', 'ai_linked', 'ai_improved', 'ai_delayed'];
   const keys = preferred.filter(k => modelKeys.includes(k)).concat(modelKeys.filter(k => !preferred.includes(k)));
-  const oldValue = sel.value || (keys.includes('ai_branching') ? 'ai_branching' : 'branching');
+  const oldValue = sel.value || (keys.includes('ensemble') ? 'ensemble' : keys.includes('ai_branching') ? 'ai_branching' : 'branching');
   sel.innerHTML = '';
   keys.forEach(key => {
     const opt = document.createElement('option');
@@ -265,7 +265,7 @@ function refreshFinalSizeScenarioOptions() {
     opt.textContent = finalSizeScenarioLabel(key);
     sel.appendChild(opt);
   });
-  sel.value = keys.includes(oldValue) ? oldValue : (keys.includes('ai_branching') ? 'ai_branching' : keys[0] || 'branching');
+  sel.value = keys.includes(oldValue) ? oldValue : (keys.includes('ensemble') ? 'ensemble' : keys.includes('ai_branching') ? 'ai_branching' : keys[0] || 'branching');
 }
 
 function applyStaticLanguage() {
@@ -3419,11 +3419,7 @@ function updateFinalSizeProjectionChart() {
     return;
   }
 
-  updateFinalSizeBasisToggleAvailability(record);
-  const adjustedFactor=getAdjustedMultiplierForRecord(record);
-  const adjustedProj=adjustedFactor ? scaledFinalProjection(proj,adjustedFactor) : null;
-  const adjustedSelected=getSelectedFinalSizeBasis()==='adjusted' && Boolean(adjustedProj);
-  const chartProj=adjustedSelected ? adjustedProj : proj;
+  const chartProj=proj;
   const fs=chartProj.final_reported_size || chartProj.final_size || {};
   const add=chartProj.additional_reported_cases || {};
   const lastCase=proj.final_case_date || {};
@@ -3431,38 +3427,32 @@ function updateFinalSizeProjectionChart() {
   const notReached = Number(zeroDate.not_reached_probability);
   const projectionDate=record.reporting_date||selectedCaseDate();
   const baseCum=Number(record.current_cumulative_cases ?? latestObservedCumulative(projectionDate));
-  const currentCum=baseCum*(adjustedSelected ? adjustedFactor : 1);
+  const currentCum=baseCum;
   const fmtNumber=(v)=>Number.isFinite(Number(v)) ? fmt.format(Math.round(Number(v))) : '—';
   const dateValue = (metric) => metric?.median ? formatDateLong(metric.median) : textByLang('予測期間内未達', 'Not reached in horizon', 'Non atteint');
   const dateNote = (metric) => textByLang('90%区間 ', '90% interval ', 'IP 90 % ') + dateIntervalText(metric);
   if (summaryEl) {
     const baseFs=proj.final_reported_size || proj.final_size || {};
-    const adjustedFs=adjustedProj?.final_reported_size || adjustedProj?.final_size;
     const baseAdd=proj.additional_reported_cases || {};
-    const adjustedAdd=adjustedProj?.additional_reported_cases;
     const card=(title,value,details)=>`<div class="final-size-stat-card"><span>${title}</span><strong>${value}</strong><small>${details}</small></div>`;
     const interval=(f)=>`${fmtNumber(f?.pi90?.[0])}–${fmtNumber(f?.pi90?.[1])}`;
     summaryEl.innerHTML=[
       card(textByLang('最終報告確定例','Final reported size','Taille finale rapportée'),fmtNumber(baseFs.median),
         textByLang('90%予測区間 ','90% PI ','IP 90 % ')+interval(baseFs)),
       card(textByLang('今後の追加報告例','Additional reported cases','Cas rapportés supplémentaires'),
-        fmtNumber(adjustedSelected && adjustedAdd ? adjustedAdd.median : baseAdd.median),
-        textByLang('90%予測区間 ','90% PI ','IP 90 % ')+interval(adjustedSelected && adjustedAdd ? adjustedAdd : baseAdd)),
+        fmtNumber(baseAdd.median),
+        textByLang('90%予測区間 ','90% PI ','IP 90 % ')+interval(baseAdd)),
       card(textByLang('最終症例報告日','Final case reporting date','Dernier cas rapporté'), dateValue(lastCase), dateNote(lastCase)),
       card(textByLang('42日間連続ゼロ到達日','42-day zero-case threshold','42 jours consécutifs sans cas'),dateValue(zeroDate),dateNote(zeroDate)),
       card(textByLang('予測期間内に終息しない確率','Probability not ended in horizon','Probabilité de non-extinction'),fmtProbability(notReached),
         textByLang('公式な終息宣言日ではなく報告日ベースのproxy','Reporting-date proxy, not the official declaration date','Proxy par date de rapport, pas une déclaration officielle')),
-      card(textByLang('報告補正後最終規模（参考）','Reporting-adjusted final size','Taille finale corrigée'),
-        adjustedFs ? fmtNumber(adjustedFs.median) : '—',
-        adjustedFs ? textByLang('90%予測区間 ','90% PI ','IP 90 % ')+interval(adjustedFs)
-                   : textByLang('最新SitRepのみ算出','Only for latest SitRep','SitRep récent seulement')),
     ].join('');
   }
 
   const observed=dailyObservedSeriesUntil(projectionDate)
     .filter(r=>String(r.date)<=String(projectionDate)).slice(-70);
   const obsDates=observed.map(r=>r.date);
-  const multiplier=adjustedSelected ? adjustedFactor : 1;
+  const multiplier=1;
   const obsCum=observed.map(r=>Number(r.cumulative)*multiplier);
   const points=[{date:projectionDate,median:currentCum,q05:currentCum,q25:currentCum,q75:currentCum,q95:currentCum}]
     .concat(chartProj.trajectory||[]);
@@ -3493,8 +3483,7 @@ function updateFinalSizeProjectionChart() {
   Plotly.newPlot(el,traces,{
     margin:{l:70,r:25,t:43,b:78},
     xaxis:{type:'date',title:textByLang('日付','Date','Date'),tickangle:-25,nticks:6,gridcolor:'#eef3f8',automargin:true},
-    yaxis:{title:adjustedSelected?textByLang('報告補正後推定累積数','Adjusted estimated infections','Infections corrigées')
-      :textByLang('累積確定例','Cumulative confirmed cases','Cas confirmés cumulés'),
+    yaxis:{title:textByLang('累積確定例','Cumulative confirmed cases','Cas confirmés cumulés'),
       rangemode:'tozero',gridcolor:'#e7eef7',automargin:true},
     legend:{orientation:'h',x:.5,xanchor:'center',y:1.17,yanchor:'bottom'},
     shapes:lines,annotations,
@@ -3505,9 +3494,9 @@ function updateFinalSizeProjectionChart() {
     const rtNote=Number.isFinite(rtMedian) ? ` Rt ${rtMedian.toFixed(2)}.` : '';
     const horizon = proj.horizon_days || finalSizeProjectionData?.horizon_days || 260;
     statsEl.textContent=textByLang(
-      `${finalSizeScenarioLabel(scenario)}：${formatDateLong(projectionDate)}（${record.report_no||''}）時点から、AI支援の週別近未来予測と確率的Branching processで最終報告確定例と終息時期を推定しています。${rtNote} 終息日は最後の報告症例後42日連続で新規報告ゼロになった日のproxyで、${horizon}日内に到達しない試行は未達として扱います。`,
-      `${finalSizeScenarioLabel(scenario)}: final reported size and end timing from ${projectionDate} (${record.report_no||''}), using AI-assisted weekly near-term forecasts linked to a stochastic branching process.${rtNote} The end date is a proxy for 42 consecutive zero reported cases after the final reported case; simulations not reaching this within ${horizon} days remain censored.`,
-      `${finalSizeScenarioLabel(scenario)} : taille finale rapportée et fin depuis ${projectionDate}, avec une prévision hebdomadaire assistée par IA reliée à un processus de branchement.${rtNote} La date de fin est un proxy après 42 jours consécutifs sans cas rapporté ; les simulations au-delà de ${horizon} jours sont censurées.`);
+      `${finalSizeScenarioLabel(scenario)}：${formatDateLong(projectionDate)}（${record.report_no||''}）時点から、過去EVD流行プロファイル、直近Rt、接触者フォロー率、活動中health zone数を統合した確率モデルで最終報告確定例と終息時期を推定しています。${rtNote} 終息日は最後の報告症例後42日連続で新規報告ゼロになった日のproxyで、${horizon}日内に到達しない試行は未達として扱います。`,
+      `${finalSizeScenarioLabel(scenario)}: final reported size and end timing from ${projectionDate} (${record.report_no||''}) using a probabilistic model that combines historical EVD profiles, recent Rt, contact follow-up and active health zones.${rtNote} The end date is a proxy for 42 consecutive zero reported cases after the final reported case; simulations not reaching this within ${horizon} days remain censored.`,
+      `${finalSizeScenarioLabel(scenario)} : taille finale rapportée et fin depuis ${projectionDate}, avec un modèle probabiliste combinant épidémies EVD historiques, Rt récent, suivi des contacts et zones de santé actives.${rtNote} La date de fin est un proxy après 42 jours consécutifs sans cas rapporté ; les simulations au-delà de ${horizon} jours sont censurées.`);
   }
 }
 

@@ -81,6 +81,81 @@ N201_CONTACTS = {
     "Nord-Ubangi": (47, 47),
 }
 
+HISTORICAL_OUTBREAK_PROFILES = [
+    {
+        "id": "west_africa_2014_2016",
+        "label": "West Africa 2014-2016",
+        "virus": "Zaire ebolavirus",
+        "region": "multi-country",
+        "reported_cases": 28646,
+        "duration_days": 900,
+        "late_tail_decay": 0.996,
+        "burstiness": 0.34,
+        "spatial_complexity": 1.00,
+        "weight": 0.34,
+    },
+    {
+        "id": "drc_kivu_2018_2020",
+        "label": "DRC Kivu-Ituri 2018-2020",
+        "virus": "Zaire ebolavirus",
+        "region": "DRC east",
+        "reported_cases": 3470,
+        "duration_days": 714,
+        "late_tail_decay": 0.988,
+        "burstiness": 0.42,
+        "spatial_complexity": 0.82,
+        "weight": 0.29,
+    },
+    {
+        "id": "uganda_sudan_2022",
+        "label": "Uganda Sudan ebolavirus 2022",
+        "virus": "Sudan ebolavirus",
+        "region": "Uganda",
+        "reported_cases": 164,
+        "duration_days": 114,
+        "late_tail_decay": 0.965,
+        "burstiness": 0.28,
+        "spatial_complexity": 0.38,
+        "weight": 0.10,
+    },
+    {
+        "id": "uganda_gulu_2000",
+        "label": "Uganda Gulu 2000",
+        "virus": "Sudan ebolavirus",
+        "region": "Uganda",
+        "reported_cases": 425,
+        "duration_days": 151,
+        "late_tail_decay": 0.972,
+        "burstiness": 0.36,
+        "spatial_complexity": 0.45,
+        "weight": 0.09,
+    },
+    {
+        "id": "drc_equateur_2020",
+        "label": "DRC Equateur 2020",
+        "virus": "Zaire ebolavirus",
+        "region": "DRC west",
+        "reported_cases": 130,
+        "duration_days": 167,
+        "late_tail_decay": 0.970,
+        "burstiness": 0.30,
+        "spatial_complexity": 0.28,
+        "weight": 0.07,
+    },
+    {
+        "id": "uganda_bundibugyo_2007",
+        "label": "Uganda Bundibugyo 2007",
+        "virus": "Bundibugyo ebolavirus",
+        "region": "Uganda",
+        "reported_cases": 149,
+        "duration_days": 103,
+        "late_tail_decay": 0.968,
+        "burstiness": 0.32,
+        "spatial_complexity": 0.34,
+        "weight": 0.11,
+    },
+]
+
 def read_csv(name):
     with (ROOT / "data" / name).open(newline="", encoding="utf-8") as f:
         return list(csv.DictReader(f))
@@ -304,8 +379,17 @@ def write_predictions():
     recent = inc[-10:]
     rt = max(0.2, min(1.35, statistics.mean(recent[-5:]) / max(1, statistics.mean(inc[-15:-5]))))
     rng = random.Random(201)
-    n = 4000
-    horizon = 260
+    n = 5000
+    horizon = 365
+    contact_rate = sum(v[1] for v in N201_CONTACTS.values()) / sum(v[0] for v in N201_CONTACTS.values())
+    n_active_zones = len({
+        (r["province"], r["health_zone"])
+        for r in read_csv("sitrep_daily_notifications.csv")
+        if r["date"] >= "2026-11-11"
+        and r["admin_level"] == "health_zone"
+        and int(float(r["new_confirmed_cases"] or 0)) > 0
+    })
+    response_penalty = max(0.86, min(1.10, 1 + (0.82 - contact_rate) * 0.70 + max(0, n_active_zones - 38) * 0.0015))
 
     def date_quantile(dates, p):
         if not dates:
@@ -336,11 +420,43 @@ def write_predictions():
             dates.append((date0 + dt.timedelta(days=day + 1)).isoformat())
     date_indices = [(dt.date.fromisoformat(d) - date0).days - 1 for d in dates]
 
-    def run_scenario(key, median_rt, weekly_decay, tail_decay):
+    def summarize_trajectories(key, model_name, trajectories, final_sizes, additional,
+                               final_case_dates, proxy_end_dates, rt_samples):
+        trajectory = []
+        for idx, date in zip(date_indices, dates):
+            vals = [t[idx] for t in trajectories]
+            trajectory.append({
+                "date": date,
+                "median": round(q(vals, .5), 1),
+                "q25": round(q(vals, .25), 1),
+                "q75": round(q(vals, .75), 1),
+                "q05": round(q(vals, .05), 1),
+                "q95": round(q(vals, .95), 1),
+            })
+        return {
+            "model": model_name,
+            "scenario": key,
+            "horizon_days": horizon,
+            "rt": {
+                "median": round(q(rt_samples, .5), 3),
+                "q025": round(q(rt_samples, .025), 3),
+                "q975": round(q(rt_samples, .975), 3),
+                "prob_gt_1": round(sum(x > 1 for x in rt_samples) / len(rt_samples), 4),
+            },
+            "final_size": metric(final_sizes),
+            "final_reported_size": metric(final_sizes),
+            "additional_reported_cases": metric(additional),
+            "final_case_date": date_metric(final_case_dates),
+            "proxy_end_date": date_metric(proxy_end_dates),
+            "end_date": date_metric(proxy_end_dates),
+            "trajectory": trajectory,
+        }
+
+    def run_daily_sim(key, n_sims, parameter_sampler, model_name):
         trajectories, final_sizes, additional = [], [], []
         final_case_dates, proxy_end_dates, rt_samples = [], [], []
-        for _ in range(n):
-            sim_rt = max(0.05, rng.lognormvariate(math.log(median_rt), 0.22))
+        for _ in range(n_sims):
+            sim_rt, weekly_decay, tail_decay, burstiness, capacity = parameter_sampler()
             daily = inc[-21:]
             cum = current
             values = []
@@ -352,8 +468,9 @@ def write_predictions():
                     control = weekly_decay[day // 7]
                 else:
                     control = weekly_decay[-1] * (tail_decay ** ((day - 27) / 7))
-                lam = max(0, statistics.mean(daily[-7:]) * sim_rt * control)
-                val = max(0, round(rng.gammavariate(0.35, max(lam / 0.35, 0.0001))))
+                remaining = max(0, capacity - cum)
+                lam = min(max(0, statistics.mean(daily[-7:]) * sim_rt * control), remaining * 0.09)
+                val = max(0, round(rng.gammavariate(burstiness, max(lam / burstiness, 0.0001))))
                 daily.append(val)
                 cum += val
                 values.append(cum)
@@ -375,62 +492,143 @@ def write_predictions():
                 final_case_dates.append(final_case_date.isoformat())
             if proxy_end_date:
                 proxy_end_dates.append(proxy_end_date.isoformat())
+        return summarize_trajectories(
+            key, model_name, trajectories, final_sizes, additional,
+            final_case_dates, proxy_end_dates, rt_samples,
+        )
 
-        traj = []
-        for idx, date in zip(date_indices, dates):
-            vals = [t[idx] for t in trajectories]
-            traj.append({
-                "date": date,
-                "median": round(q(vals, .5), 1),
-                "q25": round(q(vals, .25), 1),
-                "q75": round(q(vals, .75), 1),
-                "q05": round(q(vals, .05), 1),
-                "q95": round(q(vals, .95), 1),
-            })
-        return {
-            "model": "ai_assisted_branching_process" if key == "ai_branching" else "branching_process",
-            "scenario": key,
-            "horizon_days": horizon,
-            "rt": {
-                "median": round(q(rt_samples, .5), 3),
-                "q025": round(q(rt_samples, .025), 3),
-                "q975": round(q(rt_samples, .975), 3),
-                "prob_gt_1": round(sum(x > 1 for x in rt_samples) / len(rt_samples), 4),
-            },
-            "final_size": metric(final_sizes),
-            "final_reported_size": metric(final_sizes),
-            "additional_reported_cases": metric(additional),
-            "final_case_date": date_metric(final_case_dates),
-            "proxy_end_date": date_metric(proxy_end_dates),
-            "end_date": date_metric(proxy_end_dates),
-            "trajectory": traj,
-        }
+    def run_scenario(key, median_rt, weekly_decay, tail_decay):
+        def sampler():
+            return (
+                max(0.05, rng.lognormvariate(math.log(median_rt), 0.22)),
+                weekly_decay,
+                tail_decay,
+                0.35,
+                current + min(90000, rng.lognormvariate(math.log(8000), 0.85)),
+            )
+        return run_daily_sim(
+            key, n, sampler,
+            "ai_assisted_branching_process" if key == "ai_branching" else "branching_process",
+        )
+
+    def weighted_profile():
+        total = sum(p["weight"] for p in HISTORICAL_OUTBREAK_PROFILES)
+        pick = rng.random() * total
+        acc = 0.0
+        for profile in HISTORICAL_OUTBREAK_PROFILES:
+            acc += profile["weight"]
+            if pick <= acc:
+                return profile
+        return HISTORICAL_OUTBREAK_PROFILES[-1]
+
+    def historical_sampler():
+        profile = weighted_profile()
+        spatial = profile["spatial_complexity"]
+        rt_shift = 1 + (spatial - 0.55) * 0.18
+        tail = profile["late_tail_decay"] * rng.lognormvariate(0, 0.010)
+        weekly = [
+            max(0.70, min(1.08, (0.99 - i * 0.045) * response_penalty * rt_shift * rng.lognormvariate(0, 0.035)))
+            for i in range(4)
+        ]
+        return (
+            max(0.05, rng.lognormvariate(math.log(max(0.10, rt * response_penalty * rt_shift)), 0.28)),
+            weekly,
+            max(0.925, min(0.9985, tail * (0.985 + (response_penalty - 1) * 0.05))),
+            max(0.18, profile["burstiness"] * rng.lognormvariate(0, 0.18)),
+            current + min(110000, rng.lognormvariate(math.log(11000 * (1 + spatial)), 0.95)),
+        )
+
+    def ensemble_from(models):
+        names = ["historical_ai", "ai_branching", "branching", "persistent"]
+        weights = [0.46, 0.30, 0.14, 0.10]
+        trajectories, final_sizes, additional = [], [], []
+        final_case_dates, proxy_end_dates, rt_samples = [], [], []
+        for _ in range(n):
+            draw = rng.random()
+            acc = 0
+            model = models[names[-1]]
+            for name, weight in zip(names, weights):
+                acc += weight
+                if draw <= acc:
+                    model = models[name]
+                    break
+            final_size = round(rng.triangular(
+                model["final_reported_size"]["pi90"][0],
+                model["final_reported_size"]["pi90"][1],
+                model["final_reported_size"]["median"],
+            ))
+            add = max(0, final_size - current)
+            trajectory = []
+            for item in model["trajectory"]:
+                v = round(rng.triangular(item["q05"], item["q95"], item["median"]), 1)
+                trajectory.append(max(current, min(final_size, v)))
+            values = [current] * horizon
+            last = current
+            for idx, value in zip(date_indices, trajectory):
+                last = max(last, value)
+                values[idx] = last
+            for day in range(1, horizon):
+                if values[day] < values[day - 1]:
+                    values[day] = values[day - 1]
+            trajectories.append(values)
+            final_sizes.append(final_size)
+            additional.append(add)
+            rt_samples.append(rng.triangular(model["rt"]["q025"], model["rt"]["q975"], model["rt"]["median"]))
+            def sample_date(metric):
+                pi = metric.get("pi90") or []
+                if len(pi) < 2 or not pi[0]:
+                    return metric.get("median")
+                lo = dt.date.fromisoformat(pi[0]).toordinal()
+                med = dt.date.fromisoformat(metric["median"]).toordinal()
+                hi = dt.date.fromisoformat(pi[1] or metric["median"]).toordinal()
+                return dt.date.fromordinal(round(rng.triangular(lo, hi, med))).isoformat()
+            if model["final_case_date"]["median"]:
+                final_case_dates.append(sample_date(model["final_case_date"]))
+            if model["proxy_end_date"]["median"] and rng.random() > model["proxy_end_date"]["not_reached_probability"]:
+                proxy_end_dates.append(sample_date(model["proxy_end_date"]))
+        return summarize_trajectories(
+            "ensemble", "historical_ai_ensemble",
+            trajectories, final_sizes, additional, final_case_dates, proxy_end_dates, rt_samples,
+        )
 
     models = {
+        "historical_ai": run_daily_sim("historical_ai", n, historical_sampler, "historical_outbreak_matching"),
         "ai_branching": run_scenario("ai_branching", rt, [0.98, 0.92, 0.86, 0.80], 0.970),
         "branching": run_scenario("branching", rt, [1.00, 0.98, 0.96, 0.94], 0.985),
         "optimistic": run_scenario("optimistic", rt * 0.86, [0.95, 0.86, 0.76, 0.66], 0.950),
         "persistent": run_scenario("persistent", rt * 1.06, [1.00, 1.00, 0.99, 0.98], 0.998),
     }
+    models["ensemble"] = ensemble_from(models)
 
     final_json = {
         "updated_at": dt.datetime.now(dt.UTC).isoformat(),
-        "method": "ai_assisted_branching_process_final_size",
+        "method": "historical_ai_ensemble_final_size",
         "source": "data/report_summary.csv; data/cases_by_hz.csv; data/sitrep_daily_notifications.csv",
         "source_sitrep": "N201",
         "report_date": "2026-12-01",
         "horizon_days": horizon,
+        "historical_profiles": HISTORICAL_OUTBREAK_PROFILES,
+        "features": {
+            "recent_rt_proxy": round(rt, 4),
+            "contact_followup_rate": round(contact_rate, 4),
+            "active_health_zone_notifications_since_2026_11_11": n_active_zones,
+            "response_penalty": round(response_penalty, 4),
+        },
         "definition_of_final_case_date": "Last simulated reporting date with one or more new confirmed cases",
         "definition_of_proxy_end_date": "First simulated day after 42 consecutive zero reported confirmed cases",
         "definition_of_end_date": "Reporting-date proxy, not an official outbreak-end declaration",
         "caveat": "Exploratory projection from reported confirmed cases. It is not adjusted to onset dates or reporting delays.",
         "model_labels": {
+            "ensemble": {"ja": "AI総合アンサンブル", "en": "AI ensemble", "fr": "Ensemble IA"},
+            "historical_ai": {"ja": "過去流行マッチング", "en": "Historical-outbreak matching", "fr": "Appariement épidémies historiques"},
             "ai_branching": {"ja": "AI＋Branching", "en": "AI + Branching", "fr": "IA + branchement"},
             "branching": {"ja": "Branching process単独", "en": "Branching process only", "fr": "Branchement seul"},
             "optimistic": {"ja": "制御改善", "en": "Improved control", "fr": "Contrôle renforcé"},
             "persistent": {"ja": "伝播持続", "en": "Persistent transmission", "fr": "Transmission persistante"},
         },
         "scenario_labels": {
+            "ensemble": {"ja": "AI総合アンサンブル", "en": "AI ensemble", "fr": "Ensemble IA"},
+            "historical_ai": {"ja": "過去流行マッチング", "en": "Historical-outbreak matching", "fr": "Appariement épidémies historiques"},
             "ai_branching": {"ja": "AI＋Branching", "en": "AI + Branching", "fr": "IA + branchement"},
             "branching": {"ja": "Branching process単独", "en": "Branching process only", "fr": "Branchement seul"},
             "optimistic": {"ja": "制御改善", "en": "Improved control", "fr": "Contrôle renforcé"},
