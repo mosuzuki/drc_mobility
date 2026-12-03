@@ -1,23 +1,23 @@
 {
-  "updated_at": "2026-11-12T07:34:11.616148+00:00",
-  "source_sitrep": "N180",
-  "report_date": "2026-11-10",
+  "updated_at": "2026-12-03T09:24:09.116835+00:00",
+  "source_sitrep": "N201",
+  "report_date": "2026-12-01",
   "uganda_as_of_date": "2026-08-27",
   "model": "multiple_data_stream_reporting_adjustment",
   "status": "ok",
-  "reported_confirmed_cases": 11114,
-  "reported_deaths": 5433,
+  "reported_confirmed_cases": 12484,
+  "reported_deaths": 6162,
   "uganda_imported_cases": 15,
   "uganda_deaths": 2,
   "estimated_infections": {
-    "median": 44997,
+    "median": 50560,
     "pi50": [
-      36277,
-      57133
+      40698,
+      64168
     ],
     "pi90": [
-      27019,
-      83806
+      30336,
+      94129
     ]
   },
   "multiplier": {

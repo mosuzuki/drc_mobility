@@ -1,8 +1,8 @@
 {
-  "updated_at": "2026-11-12T07:34:14.549285+00:00",
-  "source_sitrep": "N180",
-  "report_date": "2026-11-10",
-  "method": "pooled_regional_lightgbm_direct_weekly_incidence",
+  "updated_at": "2026-12-03T09:24:09.090775+00:00",
+  "source_sitrep": "N201",
+  "report_date": "2026-12-01",
+  "method": "branching_process_approx_reported_cases",
   "horizons_days": [
     7,
     14,
@@ -10,377 +10,53 @@
     28
   ],
   "models": {
-    "lightgbm": {
-      "weeks": [
-        {
-          "week": 1,
-          "from": "2026-11-11",
-          "to": "2026-11-17",
-          "median": 378.6,
-          "q05": 269.3,
-          "q25": 328.2,
-          "q75": 435.9,
-          "q95": 545.8
-        },
-        {
-          "week": 2,
-          "from": "2026-11-18",
-          "to": "2026-11-24",
-          "median": 371.9,
-          "q05": 267.4,
-          "q25": 323.2,
-          "q75": 429.2,
-          "q95": 536.5
-        },
-        {
-          "week": 3,
-          "from": "2026-11-25",
-          "to": "2026-12-01",
-          "median": 372.7,
-          "q05": 261.3,
-          "q25": 324.1,
-          "q75": 428.6,
-          "q95": 538.2
-        },
-        {
-          "week": 4,
-          "from": "2026-12-02",
-          "to": "2026-12-08",
-          "median": 372.1,
-          "q05": 260.6,
-          "q25": 322.0,
-          "q75": 430.0,
-          "q95": 532.3
-        }
-      ],
-      "uncertainty_method": "log-error residual scale estimated from available rolling national origins",
-      "log_sigma": 0.22
-    },
     "branching": {
       "weeks": [
         {
           "week": 1,
-          "from": "2026-11-11",
-          "to": "2026-11-17",
-          "q05": 88.0,
-          "q25": 208.0,
-          "median": 338.5,
-          "q75": 555.5,
-          "q95": 953.3
+          "from": "2026-12-02",
+          "to": "2026-12-08",
+          "q05": 110.0,
+          "q25": 238.0,
+          "median": 376.5,
+          "q75": 553.2,
+          "q95": 892.4
         },
         {
           "week": 2,
-          "from": "2026-11-18",
-          "to": "2026-11-24",
-          "q05": 87.0,
-          "q25": 201.0,
-          "median": 334.5,
-          "q75": 503.5,
-          "q95": 932.0
+          "from": "2026-12-09",
+          "to": "2026-12-15",
+          "q05": 102.0,
+          "q25": 210.8,
+          "median": 346.0,
+          "q75": 508.0,
+          "q95": 833.0
         },
         {
           "week": 3,
-          "from": "2026-11-25",
-          "to": "2026-12-01",
-          "q05": 79.0,
-          "q25": 168.8,
-          "median": 281.5,
-          "q75": 491.5,
-          "q95": 979.2
+          "from": "2026-12-16",
+          "to": "2026-12-22",
+          "q05": 86.0,
+          "q25": 191.0,
+          "median": 302.0,
+          "q75": 463.2,
+          "q95": 758.2
         },
         {
           "week": 4,
-          "from": "2026-12-02",
-          "to": "2026-12-08",
-          "q05": 54.9,
-          "q25": 140.0,
-          "median": 248.5,
-          "q75": 452.2,
-          "q95": 987.8
+          "from": "2026-12-23",
+          "to": "2026-12-29",
+          "q05": 90.0,
+          "q25": 181.8,
+          "median": 284.5,
+          "q75": 416.0,
+          "q95": 680.3
         }
-      ],
-      "uncertainty_method": "Monte Carlo weekly forecast distribution (uncalibrated on independent Ebola outbreaks)"
-    },
-    "ensemble": {
-      "weeks": [
-        {
-          "week": 1,
-          "from": "2026-11-11",
-          "to": "2026-11-17",
-          "q05": 195.6,
-          "q25": 276.3,
-          "median": 358.8,
-          "q75": 489.3,
-          "q95": 746.8
-        },
-        {
-          "week": 2,
-          "from": "2026-11-18",
-          "to": "2026-11-24",
-          "q05": 194.8,
-          "q25": 274.3,
-          "median": 361.9,
-          "q75": 458.4,
-          "q95": 716.8
-        },
-        {
-          "week": 3,
-          "from": "2026-11-25",
-          "to": "2026-12-01",
-          "q05": 185.5,
-          "q25": 256.1,
-          "median": 331.1,
-          "q75": 451.0,
-          "q95": 735.9
-        },
-        {
-          "week": 4,
-          "from": "2026-12-02",
-          "to": "2026-12-08",
-          "q05": 174.8,
-          "q25": 237.1,
-          "median": 312.6,
-          "q75": 436.2,
-          "q95": 744.0
-        }
-      ],
-      "uncertainty_method": "Monte Carlo weekly forecast distribution (uncalibrated on independent Ebola outbreaks)"
+      ]
     }
   },
   "backtest": {
-    "lightgbm_mae_weekly": 90.99,
-    "persistence_mae_weekly": 181.17,
-    "branching_mae_weekly": 135.41,
-    "n_origins": 8,
-    "evaluation": "Time-forward LightGBM refits and independent branching forecasts; disjoint-week national MAE on matured labels. SitRep revisions and interpolation remain limitations."
-  },
-  "folds": [
-    {
-      "origin": "2026-08-25",
-      "actual": [
-        537.0,
-        593.0,
-        561.0,
-        416.0
-      ],
-      "lightgbm": [
-        374.4,
-        374.4,
-        374.4,
-        374.4
-      ],
-      "persistence": [
-        397.7,
-        313.3,
-        246.7,
-        246.7
-      ],
-      "branching": [
-        478.5,
-        425.0,
-        365.5,
-        316.0
-      ]
-    },
-    {
-      "origin": "2026-09-01",
-      "actual": [
-        593.0,
-        561.0,
-        416.0,
-        404.0
-      ],
-      "lightgbm": [
-        393.3,
-        393.3,
-        393.3,
-        393.3
-      ],
-      "persistence": [
-        570.8,
-        606.8,
-        645.0,
-        645.0
-      ],
-      "branching": [
-        393.0,
-        350.0,
-        301.0,
-        261.0
-      ]
-    },
-    {
-      "origin": "2026-09-08",
-      "actual": [
-        561.0,
-        416.0,
-        404.0,
-        504.0
-      ],
-      "lightgbm": [
-        410.9,
-        410.9,
-        410.9,
-        410.9
-      ],
-      "persistence": [
-        654.5,
-        722.4,
-        797.3,
-        797.3
-      ],
-      "branching": [
-        442.0,
-        464.0,
-        425.0,
-        379.0
-      ]
-    },
-    {
-      "origin": "2026-09-15",
-      "actual": [
-        416.0,
-        404.0,
-        504.0,
-        484.0
-      ],
-      "lightgbm": [
-        404.9,
-        404.9,
-        404.9,
-        404.9
-      ],
-      "persistence": [
-        530.9,
-        502.4,
-        475.4,
-        475.4
-      ],
-      "branching": [
-        494.0,
-        476.5,
-        476.5,
-        467.0
-      ]
-    },
-    {
-      "origin": "2026-09-22",
-      "actual": [
-        404.0,
-        504.0,
-        484.0,
-        492.0
-      ],
-      "lightgbm": [
-        390.9,
-        390.9,
-        390.9,
-        390.9
-      ],
-      "persistence": [
-        309.0,
-        229.6,
-        170.6,
-        170.6
-      ],
-      "branching": [
-        361.0,
-        253.0,
-        227.0,
-        179.5
-      ]
-    },
-    {
-      "origin": "2026-09-29",
-      "actual": [
-        504.0,
-        484.0,
-        492.0,
-        499.0
-      ],
-      "lightgbm": [
-        406.1,
-        406.1,
-        406.1,
-        406.1
-      ],
-      "persistence": [
-        392.4,
-        381.2,
-        370.3,
-        370.3
-      ],
-      "branching": [
-        264.5,
-        233.5,
-        176.0,
-        135.0
-      ]
-    },
-    {
-      "origin": "2026-10-06",
-      "actual": [
-        484.0,
-        492.0,
-        499.0,
-        469.0
-      ],
-      "lightgbm": [
-        399.0,
-        399.0,
-        399.0,
-        394.4
-      ],
-      "persistence": [
-        627.8,
-        782.1,
-        974.3,
-        974.3
-      ],
-      "branching": [
-        430.0,
-        398.0,
-        381.0,
-        343.0
-      ]
-    },
-    {
-      "origin": "2026-10-13",
-      "actual": [
-        492.0,
-        499.0,
-        469.0,
-        446.0
-      ],
-      "lightgbm": [
-        369.4,
-        369.4,
-        369.4,
-        369.4
-      ],
-      "persistence": [
-        464.9,
-        446.6,
-        429.0,
-        429.0
-      ],
-      "branching": [
-        471.5,
-        381.5,
-        441.0,
-        403.5
-      ]
-    }
-  ],
-  "recommended_lightgbm_weight": 0.4,
-  "experimental_lightgbm_weight": 0.4,
-  "ensemble_method": "weighted sample-path combination; model errors assumed independent",
-  "chronos2_status": "not_available",
-  "chronos2_error": "disabled; set ENABLE_CHRONOS2=1 with chronos-forecasting>=2.0 and cached model weights",
-  "caveats": [
-    "This model was trained using one evolving outbreak, NOT many independent epidemics.",
-    "Explicit 24h SitRep notifications are used where available; older incidence uses cumulative differences and interpolation over missed days. Revisions are not new daily cases.",
-    "Historical SitRep revisions may cause retrospective information leakage in backtests.",
-    "Uncertainty intervals are exploratory and are not independently calibrated."
-  ]
+    "n_origins": 0,
+    "branching_mae_weekly": "\u2014"
+  }
 }

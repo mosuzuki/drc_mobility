@@ -298,8 +298,18 @@ function initLanguageControls() {
 }
 
 function latestNationalSummary() {
+  return nationalReportRows().slice(-1)[0] || null;
+}
+
+function latestDetailedSummary() {
   return (reportSummary || []).filter(r => r.reporting_date && Number(r.drc_confirmed_cases) > 0)
     .slice().sort((a, b) => String(a.reporting_date).localeCompare(String(b.reporting_date))).slice(-1)[0] || null;
+}
+
+function nationalReportRows() {
+  const rows = publicReportSummary && publicReportSummary.length ? publicReportSummary : reportSummary;
+  return (rows || []).filter(r => r.reporting_date && Number(r.drc_confirmed_cases) > 0)
+    .slice().sort((a, b) => String(a.reporting_date).localeCompare(String(b.reporting_date)));
 }
 
 function healthZoneFreshness() {
@@ -311,8 +321,8 @@ function healthZoneFreshness() {
 }
 
 function refreshFreshnessNotices() {
-  const national = publicReportSummary.slice().sort((a,b)=>String(a.reporting_date).localeCompare(String(b.reporting_date))).at(-1);
-  const archived = latestNationalSummary();
+  const national = latestNationalSummary();
+  const archived = latestDetailedSummary();
   const el = document.getElementById('dataConsistencyNotice');
   const mapEl = document.getElementById('healthZoneMapNotice');
   if (el) {
@@ -328,7 +338,7 @@ function refreshFreshnessNotices() {
 }
 
 function updateDataStatusText() {
-  const row = publicReportSummary.slice().sort((a,b)=>String(a.reporting_date).localeCompare(String(b.reporting_date))).at(-1);
+  const row = latestNationalSummary();
   const status = document.getElementById('dataStatus');
   const sub = document.getElementById('lastUpdated');
   if (!row) {
@@ -1785,7 +1795,7 @@ function comparisonCaseDate(selectedDate = selectedCaseDate()) {
 }
 
 function reportSummaryForDate(date = selectedCaseDate()) {
-  return reportSummary.find(r => String(r.reporting_date) === String(date)) || reportSummary.slice().sort((a,b)=>String(a.reporting_date).localeCompare(String(b.reporting_date))).slice(-1)[0] || null;
+  return nationalReportRows().find(r => String(r.reporting_date) === String(date)) || nationalReportRows().slice(-1)[0] || null;
 }
 
 function latestUgandaEvdSummary() {
@@ -3213,7 +3223,7 @@ function updateTrendChart() {
 function updateEpiTimelineChart() {
   const el = document.getElementById('epiTimelineChart');
   if (!el) return;
-  const rows = publicReportSummary.filter(r=>r.reporting_date && Number(r.drc_confirmed_cases)>0).slice().sort((a,b)=>String(a.reporting_date).localeCompare(String(b.reporting_date)));
+  const rows = nationalReportRows();
   if (!rows.length) return;
   const last = rows.at(-1);
   const note = document.getElementById('nationalChartBasis');
@@ -3613,8 +3623,8 @@ function quantile(values, q) {
 }
 
 function dailyObservedSeriesUntil(selectedDate = selectedCaseDate()) {
-  const rows = reportSummary
-    .filter(r => r.reporting_date && toNumber(r.drc_confirmed_cases) > 0 && String(r.reporting_date) <= String(selectedDate))
+  const rows = nationalReportRows()
+    .filter(r => String(r.reporting_date) <= String(selectedDate))
     .slice()
     .sort((a, b) => String(a.reporting_date).localeCompare(String(b.reporting_date)));
   if (!rows.length) return [];
@@ -3954,7 +3964,7 @@ function updateHealthZoneActivityPanel() {
     return acc;
   }, {});
   const mkCard = (value, label, cls='') => `<div class="hz-activity-card ${cls}"><strong>${escapeHtml(value)}</strong><span>${escapeHtml(label)}</span></div>`;
-  const latestNationalDate = (reportSummary || []).reduce((a,r)=>(r.reporting_date || '')>(a || '') ? r.reporting_date : a,'');
+  const latestNationalDate = latestNationalSummary()?.reporting_date || '';
   const hzOutdated = latestNationalDate && latestNationalDate > referenceDate;
   if (noteEl) {
     noteEl.hidden = !hzOutdated;

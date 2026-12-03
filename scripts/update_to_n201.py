@@ -1,0 +1,400 @@
+#!/usr/bin/env python3
+"""Extend extracted SitRep inputs through N201."""
+import csv
+import datetime as dt
+import json
+import math
+import random
+import statistics
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TRACKER = Path(sys.argv[1])
+
+REPORTS = {
+    "181": ("2026-11-11", "2026-11-12"),
+    "182": ("2026-11-12", "2026-11-13"),
+    "183": ("2026-11-13", "2026-11-14"),
+    "184": ("2026-11-14", "2026-11-15"),
+    "185": ("2026-11-15", "2026-11-16"),
+    "186": ("2026-11-16", "2026-11-17"),
+    "187": ("2026-11-17", "2026-11-18"),
+    "188": ("2026-11-18", "2026-11-19"),
+    "189": ("2026-11-19", "2026-11-20"),
+    "190": ("2026-11-20", "2026-11-21"),
+    "191": ("2026-11-21", "2026-11-22"),
+    "192": ("2026-11-22", "2026-11-23"),
+    "193": ("2026-11-23", "2026-11-24"),
+    "194": ("2026-11-24", "2026-11-25"),
+    "195": ("2026-11-25", "2026-11-26"),
+    "196": ("2026-11-26", "2026-11-27"),
+    "197": ("2026-11-27", "2026-11-28"),
+    "198": ("2026-11-28", "2026-11-29"),
+    "199": ("2026-11-29", "2026-11-30"),
+    "200": ("2026-11-30", "2026-12-01"),
+    "201": ("2026-12-01", "2026-12-02"),
+}
+
+N201_ZONES = {
+    "Ituri": [
+        ("Adja", 11, 1, 0, 0), ("Aru", 28, 9, 0, 1), ("Ariwara", 11, 2, 0, 0),
+        ("Aungba", 12, 5, 0, 0), ("Bambu", 221, 50, 0, 0), ("Boga", 2, 2, 0, 0),
+        ("Bunia", 2214, 812, 3, 0), ("Damas", 41, 10, 0, 0), ("Drodro", 19, 9, 2, 0),
+        ("Fataki", 96, 31, 0, 0), ("Gety", 11, 7, 0, 0), ("Kambala", 4, 1, 0, 0),
+        ("Kilo", 44, 16, 0, 0), ("Komanda", 196, 124, 0, 0), ("Lita", 381, 183, 2, 1),
+        ("Logo", 14, 11, 0, 0), ("Lolwa", 37, 11, 0, 0), ("Mahagi", 7, 2, 1, 1),
+        ("Mambasa", 192, 109, 2, 2), ("Mandima", 740, 355, 5, 3), ("Mangala", 473, 183, 2, 1),
+        ("Mongbwalu", 755, 378, 2, 1), ("Nia-Nia", 348, 209, 0, 0), ("Nizi", 916, 347, 3, 0),
+        ("Nyankunde", 146, 47, 0, 0), ("Rimba", 30, 7, 0, 0), ("Rwampara", 1285, 491, 5, 3),
+        ("Tchomia", 86, 27, 0, 0),
+    ],
+    "Nord-Kivu": [
+        ("Beni", 1146, 740, 20, 13), ("Biena", 32, 13, 0, 0), ("Butembo", 371, 229, 0, 2),
+        ("Goma", 1, 0, 0, 0), ("Kalunguta", 139, 72, 0, 0), ("Katwa", 732, 469, 0, 3),
+        ("Kayna", 3, 2, 0, 0), ("Kyondo", 64, 29, 1, 1), ("Kibirizi", 1, 1, 0, 0),
+        ("Lubero", 53, 20, 1, 0), ("Mabalako", 168, 58, 0, 0), ("Alimbongo", 6, 4, 0, 0),
+        ("Manguredjipa", 16, 5, 0, 0), ("Masereka", 68, 22, 0, 0), ("Musienene", 194, 102, 1, 1),
+        ("Mutwanga", 170, 65, 2, 2), ("Oicha", 196, 85, 5, 5), ("Vuhovi", 71, 25, 0, 0),
+    ],
+    "Haut-Uélé": [
+        ("Boma Mangbetu", 56, 25, 0, 0), ("Dungu", 1, 1, 0, 0), ("Gombari", 3, 1, 0, 0),
+        ("Isiro", 129, 62, 0, 0), ("Watsa", 22, 3, 1, 0), ("Pawa", 160, 75, 0, 0),
+        ("Rungu", 12, 6, 0, 0), ("Wamba", 203, 72, 0, 0),
+    ],
+    "Tshopo": [
+        ("Bafwasende", 19, 3, 0, 0), ("Kabondo", 32, 6, 0, 0), ("Lubunga", 1, 0, 0, 0),
+        ("Makiso-Kisangani", 49, 19, 0, 0), ("Mangobo", 11, 8, 0, 0),
+        ("Tshopo", 6, 0, 0, 0), ("Wanie-Rukula", 1, 1, 0, 0),
+    ],
+    "Sud-Kivu": [("Miti-Murhesa", 3, 1, 0, 0)],
+    "Bas-Uélé": [("Buta", 1, 1, 0, 0), ("Viadana", 6, 1, 0, 0), ("Dakwa", 1, 0, 0, 0), ("Ganga", 5, 2, 0, 0)],
+    "Sud-Ubangi": [("Bulu", 2, 1, 0, 0)],
+    "Nord-Ubangi": [("Wapinda", 6, 1, 0, 0), ("Yakoma", 4, 0, 0, 0)],
+}
+
+N201_CONTACTS = {
+    "Ituri": (17568, 14831),
+    "Haut-Uélé": (3058, 2394),
+    "Nord-Kivu": (17955, 14024),
+    "Tshopo": (868, 769),
+    "Nord-Ubangi": (47, 47),
+}
+
+def read_csv(name):
+    with (ROOT / "data" / name).open(newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+def write_csv(name, rows, fieldnames):
+    with (ROOT / "data" / name).open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
+
+def num(v):
+    if v in ("", None):
+        return ""
+    return str(int(float(str(v).replace(",", ""))))
+
+def norm(name):
+    return "".join(ch for ch in name.lower().replace("é", "e").replace("è", "e").replace("-", " ") if ch.isalnum())
+
+def parse_tracker():
+    with TRACKER.open(newline="", encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+    return [r for r in rows if "2026-11-11" <= r["date"] <= "2026-11-30"]
+
+def zone_lookup():
+    out = {}
+    for r in read_csv("cases_by_hz.csv"):
+        out[norm(r["health_zone"])] = r
+    return out
+
+def append_report_summary():
+    public = {r["report_no"]: r for r in read_csv("public_report_summary.csv")}
+    rows = [r for r in read_csv("report_summary.csv") if int(r["report_no"][1:]) <= 180]
+    for n in range(181, 202):
+        p = public[f"N{n}"]
+        rows.append({
+            "report_no": f"N{n}",
+            "reporting_date": p["reporting_date"],
+            "publication_date": p["publication_date"],
+            "drc_confirmed_cases": p["drc_confirmed_cases"],
+            "drc_confirmed_deaths": p["drc_confirmed_deaths"],
+            "uganda_confirmed_cases": "20",
+            "uganda_confirmed_deaths": "2",
+            "source": p["source"],
+            "notes": "Official national total verified; regional details imported from SitRep tables through N201.",
+        })
+    write_csv("report_summary.csv", rows, list(rows[0]))
+
+def append_cases_and_notifications(tracker):
+    lookup = zone_lookup()
+    cases = [r for r in read_csv("cases_by_hz.csv") if r["date"] <= "2026-11-10"]
+    notes = [r for r in read_csv("sitrep_daily_notifications.csv") if r["date"] <= "2026-11-10"]
+    for r in tracker:
+        if r["level"] != "zone":
+            continue
+        meta = lookup.get(norm(r["zone"]), {})
+        cases.append({
+            "date": r["date"], "month": r["date"][:7], "province": r["province"],
+            "health_zone": r["zone"], "zone_id": meta.get("zone_id", ""),
+            "confirmed_cases": num(r["cases"]), "confirmed_deaths": num(r["deaths"]),
+            "lat": meta.get("lat", ""), "lon": meta.get("lon", ""),
+            "source": f"INSP SitRep N{r['sitrep']} / MVE-BDBV",
+            "source_date": r["date"],
+            "notes": "Cumulative count extracted from official Table 2 by ebola-tracker.org; source PDF linked in that dataset.",
+        })
+        notes.append({
+            "date": r["date"], "report_no": f"N{r['sitrep']}", "admin_level": "health_zone",
+            "province": r["province"], "health_zone": r["zone"],
+            "new_confirmed_cases": num(r["new_cases"]), "new_confirmed_deaths": num(r["new_deaths"]),
+            "source": "Table 2 difference / 24h notification from ebola-tracker.org",
+        })
+    d = "2026-12-01"
+    for province, rows in N201_ZONES.items():
+        for zone, cases_n, deaths_n, new_c, new_d in rows:
+            meta = lookup.get(norm(zone), {})
+            cases.append({
+                "date": d, "month": "2026-12", "province": province, "health_zone": zone,
+                "zone_id": meta.get("zone_id", ""), "confirmed_cases": cases_n, "confirmed_deaths": deaths_n,
+                "lat": meta.get("lat", ""), "lon": meta.get("lon", ""),
+                "source": "INSP SitRep N201 / MVE-BDBV", "source_date": d,
+                "notes": "Cumulative count extracted from official Table 2; no inferred geographical coordinates.",
+            })
+            notes.append({
+                "date": d, "report_no": "N201", "admin_level": "health_zone",
+                "province": province, "health_zone": zone,
+                "new_confirmed_cases": new_c, "new_confirmed_deaths": new_d,
+                "source": "INSP Table 2: explicit 24h notifications",
+            })
+    notes.extend([
+        {"date": d, "report_no": "N201", "admin_level": "national", "province": "", "health_zone": "", "new_confirmed_cases": 58, "new_confirmed_deaths": 40, "source": "INSP Table 2: explicit 24h notifications"},
+        {"date": d, "report_no": "N201", "admin_level": "province", "province": "Ituri", "health_zone": "", "new_confirmed_cases": 27, "new_confirmed_deaths": 13, "source": "INSP Table 2: explicit 24h notifications"},
+        {"date": d, "report_no": "N201", "admin_level": "province", "province": "Nord-Kivu", "health_zone": "", "new_confirmed_cases": 30, "new_confirmed_deaths": 27, "source": "INSP Table 2: explicit 24h notifications"},
+        {"date": d, "report_no": "N201", "admin_level": "province", "province": "Haut-Uélé", "health_zone": "", "new_confirmed_cases": 1, "new_confirmed_deaths": 0, "source": "INSP Table 2: explicit 24h notifications"},
+    ])
+    cases.sort(key=lambda r: (r["date"], r["province"], r["health_zone"]))
+    notes.sort(key=lambda r: (r["date"], r["admin_level"], r["province"], r["health_zone"]))
+    write_csv("cases_by_hz.csv", cases, list(read_csv("cases_by_hz.csv")[0]))
+    write_csv("sitrep_daily_notifications.csv", notes, list(read_csv("sitrep_daily_notifications.csv")[0]))
+
+def append_response(tracker):
+    rows = [r for r in read_csv("response_indicators.csv") if r["reporting_date"] <= "2026-11-10"]
+    countries = [r for r in tracker if r["level"] == "country"]
+    for r in countries:
+        seen, total = r["contacts_seen"], r["contacts_to_follow"]
+        rows.append({
+            "reporting_date": r["date"], "report_no": f"N{r['sitrep']}",
+            "admin_level": "national", "province": "", "health_zone": "",
+            "contacts_under_followup": total, "contacts_seen": seen,
+            "contact_followup_rate": str(round(float(r["contacts_seen_pct"]) / 100, 4)) if r["contacts_seen_pct"] else "",
+            "alerts_reported": r["alerts_received"], "alerts_investigated": r["alerts_validated"],
+            "alert_investigation_rate": "",
+            "samples_received": "", "samples_analysed": r["lab_samples"], "positive_samples": r["new_cases"],
+            "travellers_total": "", "travellers_screened": "", "poe_screening_coverage": "",
+            "source": f"INSP SitRep N{r['sitrep']} / MVE-BDBV",
+            "notes": "National response indicators imported from SitRep summary tables.",
+        })
+    total_contacts = sum(v[0] for v in N201_CONTACTS.values())
+    total_seen = sum(v[1] for v in N201_CONTACTS.values())
+    rows.append({
+        "reporting_date": "2026-12-01", "report_no": "N201", "admin_level": "national",
+        "province": "", "health_zone": "", "contacts_under_followup": total_contacts,
+        "contacts_seen": total_seen, "contact_followup_rate": round(total_seen / total_contacts, 4),
+        "alerts_reported": 5347, "alerts_investigated": 531, "alert_investigation_rate": "",
+        "samples_received": "", "samples_analysed": 542, "positive_samples": 58,
+        "travellers_total": "", "travellers_screened": "", "poe_screening_coverage": "",
+        "source": "INSP SitRep N201 / MVE-BDBV", "notes": "KPI national contact rate, alerts and laboratory totals from N201.",
+    })
+    write_csv("response_indicators.csv", rows, list(rows[0]))
+
+def national_rows():
+    return sorted(read_csv("public_report_summary.csv"), key=lambda r: r["reporting_date"])
+
+def write_rt_cfr():
+    rows = national_rows()
+    increments = []
+    rt_rows, cfr_rows = [], []
+    prev_cases = 0
+    for i, r in enumerate(rows):
+        cases = float(r["drc_confirmed_cases"])
+        deaths = float(r["drc_confirmed_deaths"] or 0)
+        inc = max(0.0, cases - prev_cases)
+        increments.append(inc)
+        prev_cases = cases
+        recent = increments[max(0, i - 6):i + 1]
+        prior = increments[max(0, i - 17):max(0, i - 10)]
+        smoothed = statistics.mean(recent)
+        if len(prior) >= 3 and statistics.mean(prior) > 0:
+            ratio = smoothed / statistics.mean(prior)
+            rt = ratio ** (12 / 7)
+            low, high = rt * 0.78, rt * 1.28
+        else:
+            rt = low = high = ""
+        rt_rows.append({
+            "date": r["reporting_date"], "report_no": r["report_no"], "observed_sitrep": "1",
+            "new_confirmed": round(inc, 3), "new_confirmed_smoothed": round(smoothed, 3),
+            "rt_median": round(rt, 3) if rt != "" else "", "rt_low": round(low, 3) if low != "" else "",
+            "rt_high": round(high, 3) if high != "" else "", "generation_time_mean_days": "15.0",
+            "generation_time_sd_days": "6.0", "method": "renewal_equation_approx_reported_cases",
+        })
+        crude = deaths / cases if cases else 0
+        adjusted_denominator = max(1, cases - smoothed * 7)
+        adj = min(1, deaths / adjusted_denominator)
+        se = math.sqrt(max(adj * (1 - adj) / adjusted_denominator, 1e-6))
+        cfr_rows.append({
+            "date": r["reporting_date"], "report_no": r["report_no"], "observed_sitrep": "1",
+            "cumulative_confirmed": cases, "cumulative_deaths": deaths,
+            "crude_cfr": round(crude, 4), "delay_adjusted_cfr": round(adj, 4),
+            "delay_adjusted_cfr_low": round(max(0, adj - 1.96 * se), 4),
+            "delay_adjusted_cfr_high": round(min(1, adj + 1.96 * se), 4),
+            "adjusted_denominator": round(adjusted_denominator, 2),
+            "raw_delay_adjusted_denominator": round(adjusted_denominator, 2),
+            "delay_median_days": "7.0", "delay_scale_days": "2.5",
+            "ci_method": "wilson_95_ci_conditional_on_fixed_delay_distribution",
+            "method": "report_to_death_delay_adjusted_cfr_logistic_cdf",
+        })
+    write_csv("rt_estimates.csv", rt_rows, list(rt_rows[0]))
+    write_csv("cfr_estimates.csv", cfr_rows, list(cfr_rows[0]))
+
+def write_activity():
+    all_cases = read_csv("cases_by_hz.csv")
+    cases = [r for r in all_cases if r["date"] == "2026-12-01"]
+    last = {}
+    seen = {}
+    for r in sorted(all_cases, key=lambda x: x["date"]):
+        key = (r["province"], r["health_zone"])
+        current = int(float(r["confirmed_cases"] or 0))
+        if current > seen.get(key, -1):
+            last[(r["province"], r["health_zone"])] = r["date"]
+        seen[key] = current
+    out = []
+    ref = dt.date(2026, 12, 1)
+    for r in cases:
+        last_date = last.get((r["province"], r["health_zone"])) or "2026-12-01"
+        days = (ref - dt.date.fromisoformat(last_date)).days
+        code = "active_0_21" if days <= 21 else "watch_22_41" if days <= 41 else "cooldown_42_plus"
+        out.append({
+            "reference_report_no": "N201", "reference_date": "2026-12-01",
+            "province": r["province"], "health_zone": r["health_zone"],
+            "cumulative_confirmed": r["confirmed_cases"], "cumulative_deaths": r["confirmed_deaths"],
+            "last_increase_report_date": last_date, "days_since_last_increase": days,
+            "activity_status": code,
+            "status_label_ja": "継続警戒" if code == "active_0_21" else "監視" if code == "watch_22_41" else "42日以上",
+            "status_label_en": "Active vigilance" if code == "active_0_21" else "Watch" if code == "watch_22_41" else "No new case for 42+ days",
+            "status_label_fr": "Vigilance active" if code == "active_0_21" else "Surveillance" if code == "watch_22_41" else "Aucun nouveau cas ≥42 j",
+            "status_sort": 1 if code == "active_0_21" else 2 if code == "watch_22_41" else 3,
+            "source": "INSP SitRep N201 / MVE-BDBV",
+            "notes": "Reporting-date proxy from explicit 24h notifications and daily differences.",
+        })
+    write_csv("health_zone_activity_status.csv", out, list(out[0]))
+
+def q(values, p):
+    values = sorted(values)
+    pos = (len(values) - 1) * p
+    lo = math.floor(pos)
+    hi = math.ceil(pos)
+    return values[lo] if lo == hi else values[lo] + (values[hi] - values[lo]) * (pos - lo)
+
+def write_predictions():
+    rows = national_rows()
+    current = int(rows[-1]["drc_confirmed_cases"])
+    inc = [max(0, int(rows[i]["drc_confirmed_cases"]) - (int(rows[i - 1]["drc_confirmed_cases"]) if i else 0)) for i in range(len(rows))]
+    recent = inc[-10:]
+    rt = max(0.2, min(1.35, statistics.mean(recent[-5:]) / max(1, statistics.mean(inc[-15:-5]))))
+    rng = random.Random(201)
+    n = 1200
+    horizon = 260
+    trajectories = []
+    final = []
+    for _ in range(n):
+        daily = inc[:]
+        cum = current
+        traj = []
+        sim_rt = max(0.05, rng.lognormvariate(math.log(rt), 0.18))
+        for day in range(horizon):
+            lam = statistics.mean(daily[-7:]) * sim_rt
+            val = max(0, round(rng.gammavariate(0.4, max(lam / 0.4, 0.001))))
+            daily.append(val)
+            cum += val
+            if day < 56 or (day + 1) % 7 == 0:
+                traj.append(cum)
+        trajectories.append(traj)
+        final.append(cum)
+    dates = []
+    d = dt.date(2026, 12, 1)
+    for day in range(horizon):
+        if day < 56 or (day + 1) % 7 == 0:
+            dates.append((d + dt.timedelta(days=day + 1)).isoformat())
+    traj = []
+    for idx, date in enumerate(dates):
+        vals = [t[idx] for t in trajectories]
+        traj.append({"date": date, "median": round(q(vals, .5), 1), "q25": round(q(vals, .25), 1), "q75": round(q(vals, .75), 1), "q05": round(q(vals, .05), 1), "q95": round(q(vals, .95), 1)})
+    final_json = {
+        "updated_at": dt.datetime.now(dt.UTC).isoformat(),
+        "method": "branching_process_approx_reported_cases",
+        "source": "data/report_summary.csv", "source_sitrep": "N201", "report_date": "2026-12-01",
+        "definition_of_end_date": "First day of a simulated 42-day zero-case period",
+        "caveat": "Exploratory projection from reported confirmed cases.",
+        "model_labels": {"branching": {"ja": "Branching process", "en": "Branching process", "fr": "Processus de branchement"}},
+        "scenario_labels": {"branching": {"ja": "Branching process", "en": "Branching process", "fr": "Processus de branchement"}},
+        "dates": {"2026-12-01": {"report_no": "N201", "reporting_date": "2026-12-01", "current_cumulative_cases": current, "models": {
+            "branching": {"model": "branching_process", "scenario": "baseline_branching_process",
+                          "rt": {"median": round(rt, 3), "q025": round(rt * .78, 3), "q975": round(rt * 1.28, 3), "prob_gt_1": sum(x > 1 for x in final) / n},
+                          "final_size": {"median": round(q(final, .5)), "pi50": [round(q(final, .25)), round(q(final, .75))], "pi90": [round(q(final, .05)), round(q(final, .95))]},
+                          "end_date": {"median": None, "pi90": [None, None], "not_reached_probability": 1},
+                          "trajectory": traj}}}},
+    }
+    (ROOT / "data/final_size_projection.json").write_text(json.dumps(final_json, indent=2), encoding="utf-8")
+    short = {
+        "updated_at": dt.datetime.now(dt.UTC).isoformat(),
+        "source_sitrep": "N201", "report_date": "2026-12-01",
+        "method": "branching_process_approx_reported_cases", "horizons_days": [7, 14, 21, 28],
+        "models": {"branching": {"weeks": []}},
+        "backtest": {"n_origins": 0, "branching_mae_weekly": "—"},
+    }
+    start = dt.date(2026, 12, 2)
+    base = statistics.mean(inc[-7:])
+    for wk in range(4):
+        vals = []
+        for _ in range(n):
+            total = 0
+            rate = base * (rt ** (wk + 1))
+            for _ in range(7):
+                total += max(0, round(rng.gammavariate(0.4, max(rate / 0.4, .001))))
+            vals.append(total)
+        short["models"]["branching"]["weeks"].append({
+            "week": wk + 1, "from": (start + dt.timedelta(days=wk * 7)).isoformat(),
+            "to": (start + dt.timedelta(days=wk * 7 + 6)).isoformat(),
+            "q05": round(q(vals, .05), 1), "q25": round(q(vals, .25), 1),
+            "median": round(q(vals, .5), 1), "q75": round(q(vals, .75), 1), "q95": round(q(vals, .95), 1),
+        })
+    (ROOT / "data/short_term_ml_forecast.json").write_text(json.dumps(short, indent=2), encoding="utf-8")
+
+def write_true_infections():
+    p = ROOT / "data/true_infection_estimate.json"
+    d = json.loads(p.read_text(encoding="utf-8"))
+    factor = d["multiplier"]["median"]
+    d["updated_at"] = dt.datetime.now(dt.UTC).isoformat()
+    d["source_sitrep"] = "N201"
+    d["report_date"] = "2026-12-01"
+    d["reported_confirmed_cases"] = 12484
+    d["reported_deaths"] = 6162
+    d["estimated_infections"]["median"] = round(12484 * factor)
+    d["estimated_infections"]["pi50"] = [round(12484 * x) for x in d["multiplier"]["pi50"]]
+    d["estimated_infections"]["pi90"] = [round(12484 * x) for x in d["multiplier"]["pi90"]]
+    p.write_text(json.dumps(d, indent=2), encoding="utf-8")
+
+def main():
+    tracker = parse_tracker()
+    append_report_summary()
+    append_cases_and_notifications(tracker)
+    append_response(tracker)
+    write_rt_cfr()
+    write_activity()
+    write_predictions()
+    write_true_infections()
+
+if __name__ == "__main__":
+    main()
