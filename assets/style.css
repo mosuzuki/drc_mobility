@@ -1025,7 +1025,7 @@ main {
 
 .final-size-summary-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin: 8px 0 10px;
 }
@@ -1035,6 +1035,7 @@ main {
   border-radius: 14px;
   padding: 10px 12px;
   background: #f8fbff;
+  min-width: 0;
 }
 
 .final-size-stat-card span {
@@ -1048,8 +1049,9 @@ main {
 .final-size-stat-card strong {
   display: block;
   color: #0b2a4a;
-  font-size: 1.03rem;
+  font-size: clamp(0.88rem, 1vw, 1.03rem);
   line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .final-size-stat-card small {
@@ -1069,7 +1071,7 @@ main {
     --dashboard-side-width: 460px;
   }
   .final-size-summary-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

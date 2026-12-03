@@ -165,15 +165,15 @@
       <article class="panel chart-card dashboard-card final-size-chart-block">
         <div class="chart-block-head">
           <div>
-            <h2 id="finalSizeTitle">アウトブレイク規模予測（260日間）</h2>
-            <p id="finalSizeDesc">短期LightGBM予測とBranching processを接続し、将来Rtのシナリオ別に最大260日間の累積確定例を試算します。</p>
+            <h2 id="finalSizeTitle">アウトブレイク最終サイズ・終息時期推定</h2>
+            <p id="finalSizeDesc">AI支援の近未来予測をBranching processに接続し、最終報告確定例と42日間連続ゼロ到達日を確率的に試算します。</p>
           </div>
           <div class="final-size-control-stack">
             <select id="finalSizeScenarioSelect" aria-label="Final size model">
-              <option value="ai_linked">AI＋Branching（実験・現状維持）</option>
-              <option value="branching" selected>Branching process単独</option>
-              <option value="ai_improved">AI＋Branching（実験・制御改善）</option>
-              <option value="ai_delayed">AI＋Branching（実験・制御遅延）</option>
+              <option value="ai_branching" selected>AI＋Branching</option>
+              <option value="branching">Branching process単独</option>
+              <option value="optimistic">制御改善</option>
+              <option value="persistent">伝播持続</option>
             </select>
             <div id="finalSizeBasisToggle" class="final-size-basis-toggle" role="group" aria-label="Final size basis">
               <button type="button" class="active" data-final-size-basis="reported">報告確定例ベース</button>

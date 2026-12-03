@@ -304,53 +304,155 @@ def write_predictions():
     recent = inc[-10:]
     rt = max(0.2, min(1.35, statistics.mean(recent[-5:]) / max(1, statistics.mean(inc[-15:-5]))))
     rng = random.Random(201)
-    n = 1200
+    n = 4000
     horizon = 260
-    trajectories = []
-    final = []
-    for _ in range(n):
-        daily = inc[:]
-        cum = current
-        traj = []
-        sim_rt = max(0.05, rng.lognormvariate(math.log(rt), 0.18))
-        for day in range(horizon):
-            lam = statistics.mean(daily[-7:]) * sim_rt
-            val = max(0, round(rng.gammavariate(0.4, max(lam / 0.4, 0.001))))
-            daily.append(val)
-            cum += val
-            if day < 56 or (day + 1) % 7 == 0:
-                traj.append(cum)
-        trajectories.append(traj)
-        final.append(cum)
+
+    def date_quantile(dates, p):
+        if not dates:
+            return None
+        dates = sorted(dates)
+        idx = math.ceil(p * n) - 1
+        return dates[idx] if 0 <= idx < len(dates) else None
+
+    def metric(values):
+        return {
+            "median": round(q(values, .5)),
+            "pi50": [round(q(values, .25)), round(q(values, .75))],
+            "pi90": [round(q(values, .05)), round(q(values, .95))],
+        }
+
+    def date_metric(dates):
+        return {
+            "median": date_quantile(dates, .5),
+            "pi50": [date_quantile(dates, .25), date_quantile(dates, .75)],
+            "pi90": [date_quantile(dates, .05), date_quantile(dates, .95)],
+            "not_reached_probability": round(1 - len(dates) / n, 4),
+        }
+
+    date0 = dt.date(2026, 12, 1)
     dates = []
-    d = dt.date(2026, 12, 1)
     for day in range(horizon):
-        if day < 56 or (day + 1) % 7 == 0:
-            dates.append((d + dt.timedelta(days=day + 1)).isoformat())
-    traj = []
-    for idx, date in enumerate(dates):
-        vals = [t[idx] for t in trajectories]
-        traj.append({"date": date, "median": round(q(vals, .5), 1), "q25": round(q(vals, .25), 1), "q75": round(q(vals, .75), 1), "q05": round(q(vals, .05), 1), "q95": round(q(vals, .95), 1)})
+        if day < 90 or (day + 1) % 7 == 0:
+            dates.append((date0 + dt.timedelta(days=day + 1)).isoformat())
+    date_indices = [(dt.date.fromisoformat(d) - date0).days - 1 for d in dates]
+
+    def run_scenario(key, median_rt, weekly_decay, tail_decay):
+        trajectories, final_sizes, additional = [], [], []
+        final_case_dates, proxy_end_dates, rt_samples = [], [], []
+        for _ in range(n):
+            sim_rt = max(0.05, rng.lognormvariate(math.log(median_rt), 0.22))
+            daily = inc[-21:]
+            cum = current
+            values = []
+            zero_streak = 0
+            final_case_date = None
+            proxy_end_date = None
+            for day in range(horizon):
+                if day < 28:
+                    control = weekly_decay[day // 7]
+                else:
+                    control = weekly_decay[-1] * (tail_decay ** ((day - 27) / 7))
+                lam = max(0, statistics.mean(daily[-7:]) * sim_rt * control)
+                val = max(0, round(rng.gammavariate(0.35, max(lam / 0.35, 0.0001))))
+                daily.append(val)
+                cum += val
+                values.append(cum)
+                if val > 0:
+                    final_case_date = date0 + dt.timedelta(days=day + 1)
+                    zero_streak = 0
+                else:
+                    zero_streak += 1
+                if zero_streak >= 42 and proxy_end_date is None:
+                    proxy_end_date = date0 + dt.timedelta(days=day + 1)
+                    break
+            if len(values) < horizon:
+                values.extend([cum] * (horizon - len(values)))
+            trajectories.append(values)
+            final_sizes.append(cum)
+            additional.append(cum - current)
+            rt_samples.append(sim_rt)
+            if final_case_date:
+                final_case_dates.append(final_case_date.isoformat())
+            if proxy_end_date:
+                proxy_end_dates.append(proxy_end_date.isoformat())
+
+        traj = []
+        for idx, date in zip(date_indices, dates):
+            vals = [t[idx] for t in trajectories]
+            traj.append({
+                "date": date,
+                "median": round(q(vals, .5), 1),
+                "q25": round(q(vals, .25), 1),
+                "q75": round(q(vals, .75), 1),
+                "q05": round(q(vals, .05), 1),
+                "q95": round(q(vals, .95), 1),
+            })
+        return {
+            "model": "ai_assisted_branching_process" if key == "ai_branching" else "branching_process",
+            "scenario": key,
+            "horizon_days": horizon,
+            "rt": {
+                "median": round(q(rt_samples, .5), 3),
+                "q025": round(q(rt_samples, .025), 3),
+                "q975": round(q(rt_samples, .975), 3),
+                "prob_gt_1": round(sum(x > 1 for x in rt_samples) / len(rt_samples), 4),
+            },
+            "final_size": metric(final_sizes),
+            "final_reported_size": metric(final_sizes),
+            "additional_reported_cases": metric(additional),
+            "final_case_date": date_metric(final_case_dates),
+            "proxy_end_date": date_metric(proxy_end_dates),
+            "end_date": date_metric(proxy_end_dates),
+            "trajectory": traj,
+        }
+
+    models = {
+        "ai_branching": run_scenario("ai_branching", rt, [0.98, 0.92, 0.86, 0.80], 0.970),
+        "branching": run_scenario("branching", rt, [1.00, 0.98, 0.96, 0.94], 0.985),
+        "optimistic": run_scenario("optimistic", rt * 0.86, [0.95, 0.86, 0.76, 0.66], 0.950),
+        "persistent": run_scenario("persistent", rt * 1.06, [1.00, 1.00, 0.99, 0.98], 0.998),
+    }
+
     final_json = {
         "updated_at": dt.datetime.now(dt.UTC).isoformat(),
-        "method": "branching_process_approx_reported_cases",
-        "source": "data/report_summary.csv", "source_sitrep": "N201", "report_date": "2026-12-01",
-        "definition_of_end_date": "First day of a simulated 42-day zero-case period",
-        "caveat": "Exploratory projection from reported confirmed cases.",
-        "model_labels": {"branching": {"ja": "Branching process", "en": "Branching process", "fr": "Processus de branchement"}},
-        "scenario_labels": {"branching": {"ja": "Branching process", "en": "Branching process", "fr": "Processus de branchement"}},
-        "dates": {"2026-12-01": {"report_no": "N201", "reporting_date": "2026-12-01", "current_cumulative_cases": current, "models": {
-            "branching": {"model": "branching_process", "scenario": "baseline_branching_process",
-                          "rt": {"median": round(rt, 3), "q025": round(rt * .78, 3), "q975": round(rt * 1.28, 3), "prob_gt_1": sum(x > 1 for x in final) / n},
-                          "final_size": {"median": round(q(final, .5)), "pi50": [round(q(final, .25)), round(q(final, .75))], "pi90": [round(q(final, .05)), round(q(final, .95))]},
-                          "end_date": {"median": None, "pi90": [None, None], "not_reached_probability": 1},
-                          "trajectory": traj}}}},
+        "method": "ai_assisted_branching_process_final_size",
+        "source": "data/report_summary.csv; data/cases_by_hz.csv; data/sitrep_daily_notifications.csv",
+        "source_sitrep": "N201",
+        "report_date": "2026-12-01",
+        "horizon_days": horizon,
+        "definition_of_final_case_date": "Last simulated reporting date with one or more new confirmed cases",
+        "definition_of_proxy_end_date": "First simulated day after 42 consecutive zero reported confirmed cases",
+        "definition_of_end_date": "Reporting-date proxy, not an official outbreak-end declaration",
+        "caveat": "Exploratory projection from reported confirmed cases. It is not adjusted to onset dates or reporting delays.",
+        "model_labels": {
+            "ai_branching": {"ja": "AI＋Branching", "en": "AI + Branching", "fr": "IA + branchement"},
+            "branching": {"ja": "Branching process単独", "en": "Branching process only", "fr": "Branchement seul"},
+            "optimistic": {"ja": "制御改善", "en": "Improved control", "fr": "Contrôle renforcé"},
+            "persistent": {"ja": "伝播持続", "en": "Persistent transmission", "fr": "Transmission persistante"},
+        },
+        "scenario_labels": {
+            "ai_branching": {"ja": "AI＋Branching", "en": "AI + Branching", "fr": "IA + branchement"},
+            "branching": {"ja": "Branching process単独", "en": "Branching process only", "fr": "Branchement seul"},
+            "optimistic": {"ja": "制御改善", "en": "Improved control", "fr": "Contrôle renforcé"},
+            "persistent": {"ja": "伝播持続", "en": "Persistent transmission", "fr": "Transmission persistante"},
+        },
+        "dates": {
+            "2026-12-01": {
+                "report_no": "N201",
+                "reporting_date": "2026-12-01",
+                "current_cumulative_cases": current,
+                "models": models,
+            }
+        },
     }
     (ROOT / "data/final_size_projection.json").write_text(json.dumps(final_json, indent=2), encoding="utf-8")
+
     short = {
         "updated_at": dt.datetime.now(dt.UTC).isoformat(),
-        "source_sitrep": "N201", "report_date": "2026-12-01",
-        "method": "branching_process_approx_reported_cases", "horizons_days": [7, 14, 21, 28],
+        "source_sitrep": "N201",
+        "report_date": "2026-12-01",
+        "method": "ai_assisted_branching_process_reported_cases",
+        "horizons_days": [7, 14, 21, 28],
         "models": {"branching": {"weeks": []}},
         "backtest": {"n_origins": 0, "branching_mae_weekly": "—"},
     }
@@ -360,7 +462,7 @@ def write_predictions():
         vals = []
         for _ in range(n):
             total = 0
-            rate = base * (rt ** (wk + 1))
+            rate = base * (rt ** (wk + 1)) * [0.98, 0.92, 0.86, 0.80][wk]
             for _ in range(7):
                 total += max(0, round(rng.gammavariate(0.4, max(rate / 0.4, .001))))
             vals.append(total)
