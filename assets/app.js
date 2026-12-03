@@ -3433,7 +3433,7 @@ function updateFinalSizeProjectionChart() {
   const baseCum=Number(record.current_cumulative_cases ?? latestObservedCumulative(projectionDate));
   const currentCum=baseCum*(adjustedSelected ? adjustedFactor : 1);
   const fmtNumber=(v)=>Number.isFinite(Number(v)) ? fmt.format(Math.round(Number(v))) : '—';
-  const dateValue = (metric) => metric?.median ? formatDateLong(metric.median) : textByLang('260日内未達', 'Not within 260d', 'Non atteint à 260 j');
+  const dateValue = (metric) => metric?.median ? formatDateLong(metric.median) : textByLang('予測期間内未達', 'Not reached in horizon', 'Non atteint');
   const dateNote = (metric) => textByLang('90%区間 ', '90% interval ', 'IP 90 % ') + dateIntervalText(metric);
   if (summaryEl) {
     const baseFs=proj.final_reported_size || proj.final_size || {};
@@ -3450,7 +3450,7 @@ function updateFinalSizeProjectionChart() {
         textByLang('90%予測区間 ','90% PI ','IP 90 % ')+interval(adjustedSelected && adjustedAdd ? adjustedAdd : baseAdd)),
       card(textByLang('最終症例報告日','Final case reporting date','Dernier cas rapporté'), dateValue(lastCase), dateNote(lastCase)),
       card(textByLang('42日間連続ゼロ到達日','42-day zero-case threshold','42 jours consécutifs sans cas'),dateValue(zeroDate),dateNote(zeroDate)),
-      card(textByLang('260日内に終息しない確率','Probability not ended within 260d','Probabilité de non-extinction à 260 j'),fmtProbability(notReached),
+      card(textByLang('予測期間内に終息しない確率','Probability not ended in horizon','Probabilité de non-extinction'),fmtProbability(notReached),
         textByLang('公式な終息宣言日ではなく報告日ベースのproxy','Reporting-date proxy, not the official declaration date','Proxy par date de rapport, pas une déclaration officielle')),
       card(textByLang('報告補正後最終規模（参考）','Reporting-adjusted final size','Taille finale corrigée'),
         adjustedFs ? fmtNumber(adjustedFs.median) : '—',
