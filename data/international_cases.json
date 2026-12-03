@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "source_scope": "2026 Bundibugyo ebolavirus outbreak; CONFIRMED counts only; evacuated patients not treated as locally acquired transmission",
+  "countries": {
+    "kenya": {
+      "confirmed_cases": 9,
+      "confirmed_deaths": 2,
+      "as_of_date": "2026-11-11",
+      "publication_date": "2026-11-11",
+      "source": "WHO",
+      "source_url": "https://afro.who.int/countries/kenya/news/kenyas-last-ebola-patient-goes-home-42-day-countdown-begins",
+      "status": "countdown_ongoing",
+      "last_case_reported": "2026-10-19",
+      "note_ja": "7人が回復し、11月11日に最後の患者が退院。全接触者の観察も終了。11月12日から42日間の終息確認期間に入りました。終息宣言はまだで、新規例がなければ12月23日が予定日です。",
+      "note_en": "All 7 survivors recovered; the last patient was discharged and contact follow-up completed on 11 November. The 42-day countdown starts on 12 November. The outbreak is not yet declared over; 23 December is conditional on no new cases.",
+      "note_fr": "Les 7 survivants sont guéris ; dernier patient sorti et suivi des contacts terminé le 11 novembre. Décompte de 42 jours dès le 12 novembre. Épidémie non encore terminée ; fin prévue le 23 décembre sans nouveau cas.",
+      "last_verified_date": "2026-11-12",
+      "deaths_as_of_date": "2026-11-11",
+      "deaths_source_url": "https://afro.who.int/countries/kenya/news/kenyas-last-ebola-patient-goes-home-42-day-countdown-begins",
+      "recovered": 7,
+      "recovered_as_of_date": "2026-11-11",
+      "note_source_url": "https://afro.who.int/countries/kenya/news/kenyas-last-ebola-patient-goes-home-42-day-countdown-begins",
+      "note_as_of_date": "2026-11-11",
+      "patients_in_treatment": 0,
+      "last_patient_discharged": "2026-11-11",
+      "countdown_start": "2026-11-12",
+      "conditional_end_date": "2026-12-23",
+      "contacts_under_followup": 0
+    },
+    "nigeria": {
+      "confirmed_cases": 1,
+      "confirmed_deaths": 0,
+      "as_of_date": "2026-11-11",
+      "publication_date": "2026-11-11",
+      "source": "NCDC",
+      "source_url": "https://evdmicrosite.ncdc.gov.ng/en/outbreaks/ebola-2026",
+      "deaths_source_url": "https://evdmicrosite.ncdc.gov.ng/en/outbreaks/ebola-2026",
+      "status": "medically_evacuated_to_switzerland",
+      "note_ja": "接触者62人のうち52人が観察終了、10人を観察中。医療搬送先で同じ患者を重複計上しません。",
+      "note_en": "62 contacts: 52 completed follow-up and 10 remain under monitoring. Evacuated patients are not double-counted.",
+      "note_fr": "62 contacts : 52 suivis terminés et 10 encore suivis. Aucun double comptage des patients évacués.",
+      "last_verified_date": "2026-11-12",
+      "deaths_as_of_date": "2026-11-11",
+      "note_as_of_date": "2026-11-11",
+      "contacts_identified": 62,
+      "contacts_under_followup": 10,
+      "contacts_exited_followup": 52
+    },
+    "france": {
+      "confirmed_cases": 1,
+      "confirmed_deaths": 0,
+      "as_of_date": "2026-07-07",
+      "publication_date": "2026-07-07",
+      "source": "NICD",
+      "source_url": "https://www.nicd.ac.za/bundibugyo-virus-disease-updates/",
+      "status": "recovered",
+      "note_ja": "DRCからの輸入例1例、回復。",
+      "note_en": "One imported case from DRC, recovered.",
+      "note_fr": "Un cas importé de RDC, guéri.",
+      "last_verified_date": "2026-11-12",
+      "deaths_as_of_date": "2026-07-07",
+      "deaths_source_url": "https://www.nicd.ac.za/bundibugyo-virus-disease-updates/"
+    }
+  },
+  "other_country_note": {
+    "ja": "フランスの輸入例1例は回復。DRCで確定した患者の医療搬送はドイツ2例、オランダ1例、英国1例（11月5日）。ナイジェリアの確定例1例はスイスへ搬送。同行した接触者は確定例ではなく、搬送患者を新たな症例として重複計上しません（WHO/ECDC 11月11日）。",
+    "en": "France’s imported case recovered. DRC-confirmed cases were evacuated to Germany (2), the Netherlands (1) and the UK (1, 5 November). Nigeria’s confirmed case was evacuated to Switzerland with a close contact. The contact is not a confirmed case; transfers are not double-counted (WHO/ECDC, 11 November).",
+    "fr": "Le cas importé en France est guéri. Cas confirmés en RDC évacués en Allemagne (2), aux Pays-Bas (1) et au Royaume-Uni (1, le 5 novembre). Le cas confirmé au Nigeria a été évacué en Suisse avec un contact. Aucun double comptage des transferts (OMS/ECDC, 11 novembre)."
+  },
+  "other_country_source_url": "https://www.ecdc.europa.eu/en/public-health-events/2026-eip-00026/2026-11-11",
+  "reviewed_on": "2026-11-12"
+}
