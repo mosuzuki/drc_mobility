@@ -33,6 +33,9 @@ let origins = [], destinations = [], flows = [], scenarios = [], population = []
 let publicReportSummary = [], publicCountryTotals = [];
 let internationalCasesData = null;
 let sitrepNotifications = [];
+let notificationsState = 'loading';
+let nationalDataSettled = false;
+let dashboardReady = false;
 let finalSizeProjectionData = null;
 let shortMlForecastData = null;
 let trueInfectionEstimateData = null;
@@ -66,7 +69,8 @@ function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
 }
 
-let currentLang = localStorage.getItem('dashboardLanguage') || 'ja';
+let currentLang = 'ja';
+try { currentLang = localStorage.getItem('dashboardLanguage') || 'ja'; } catch (_) { /* Storage may be blocked. */ }
 if (!['ja', 'en'].includes(currentLang)) currentLang = 'ja';
 
 const UI_TEXT = {
@@ -284,9 +288,10 @@ function applyStaticLanguage() {
 function setLanguage(lang) {
   if (!['ja','en'].includes(lang) || lang === currentLang) return;
   currentLang = lang;
-  localStorage.setItem('dashboardLanguage', currentLang);
+  try { localStorage.setItem('dashboardLanguage', currentLang); } catch (_) { /* Still switch the current page. */ }
   applyStaticLanguage();
-  if (reportSummary && reportSummary.length) updateDashboard();
+  if (dashboardReady) updateDashboard();
+  else if (nationalDataSettled) setEpiKpis();
 }
 
 function initLanguageControls() {
@@ -333,7 +338,10 @@ function refreshFreshnessNotices() {
   }
   if (mapEl) {
     mapEl.hidden = false;
-    mapEl.textContent = textByLang(`地域別データの基準日：${archived?.reporting_date || '—'}（過去の情報）`,`Regional data through ${archived?.reporting_date || '—'} (historical snapshot)`);
+    const regionalDate = availableCaseDates().at(-1);
+    mapEl.textContent = regionalDate
+      ? textByLang(`地域別症例データの最新日：${regionalDate}`, `Regional case data through ${regionalDate}`)
+      : textByLang('地域別症例データを取得できなかったため、症例バブルは表示していません。', 'Regional case data are unavailable; case bubbles are not shown.');
   }
 }
 
@@ -341,12 +349,26 @@ function updateDataStatusText() {
   const row = latestNationalSummary();
   const status = document.getElementById('dataStatus');
   const sub = document.getElementById('lastUpdated');
+  if (!status || !sub) return;
   if (!row) {
-    if (status) status.textContent = textByLang('全国集計：読み込み中または未取得','National data: loading or unavailable');
+    status.textContent = nationalDataSettled
+      ? textByLang('全国集計：取得できませんでした','National data unavailable')
+      : textByLang('全国集計：読み込み中','Loading national totals');
+    sub.textContent = nationalDataSettled
+      ? textByLang('取得できたデータのみ表示しています。','Available datasets are still shown.')
+      : '';
     return;
   }
-  status.textContent = textByLang(`全国集計：${row.report_no}`,`National totals: ${row.report_no}`);
+  const backup = !publicReportSummary.length;
+  status.textContent = textByLang(
+    `全国集計：${row.report_no}${backup ? '（保存データ）' : ''}`,
+    `National totals: ${row.report_no}${backup ? ' (archived data)' : ''}`
+  );
   sub.textContent = textByLang(`集計 ${row.reporting_date}／公開 ${row.publication_date || '—'}（INSP）`,`Report ${row.reporting_date} / published ${row.publication_date || '—'} (INSP)`);
+  if (notificationsState === 'unavailable') sub.textContent += textByLang(
+    '。SitRepの日別明細は取得できなかったため、利用可能なデータを表示しています。',
+    '. Daily SitRep details are unavailable; showing available data.'
+  );
 }
 
 function toNumber(x) {
@@ -459,56 +481,55 @@ function requestDashboardUpdate() {
 }
 
 
-function bustDataUrl(path) {
-  const sep = String(path).includes('?') ? '&' : '?';
-  // GitHub Pages can keep CSV/JSON files in browser/CDN cache. Use a short
-  // cache-busting token so Uganda EVD and final-size JSON updates appear
-  // immediately after the scheduled workflow commits new data.
-  const token = Math.floor(Date.now() / (5 * 60 * 1000));
-  return `${path}${sep}v=${token}`;
-}
-
-async function loadCsv(path) {
-  const res = await fetch(bustDataUrl(path), { cache: 'no-store' });
-  const text = await res.text();
-  return Papa.parse(text, { header: true, dynamicTyping: true, skipEmptyLines: true }).data;
-}
-
-async function loadCsvOptional(path) {
+// Bound both the connection and body download. Use stable URLs so the
+// browser can revalidate or reuse its HTTP cache instead of forcing downloads.
+const DATA_TIMEOUT_MS = 8000;
+async function readDataFile(path, read) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), DATA_TIMEOUT_MS);
   try {
-    const res = await fetch(bustDataUrl(path), { cache: 'no-store' });
-    if (!res.ok) return [];
-    const text = await res.text();
-    return Papa.parse(text, { header: true, dynamicTyping: true, skipEmptyLines: true }).data;
+    const res = await fetch(path, { signal: controller.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await read(res);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function loadCsvOptional(path, accept = () => true) {
+  try {
+    const text = await readDataFile(path, res => res.text());
+    const rows = Papa.parse(text, { header: true, dynamicTyping: true, skipEmptyLines: 'greedy' }).data.filter(accept);
+    if (!rows.length) throw new Error('No usable rows');
+    return rows;
   } catch (e) {
-    console.warn(`Optional file not loaded: ${path}`, e);
+    console.warn(`CSV unavailable: ${path}`, e);
     return [];
   }
 }
 
-async function loadGeoJsonOptional(path) {
+async function loadJsonOptional(path) {
   try {
-    const res = await fetch(bustDataUrl(path), { cache: 'no-store' });
-    if (!res.ok) return null;
-    const json = await res.json();
-    if (!json || !Array.isArray(json.features) || !json.features.length) return null;
-    return json;
+    return await readDataFile(path, res => res.json());
   } catch (e) {
-    console.warn(`Optional GeoJSON not loaded: ${path}`, e);
+    console.warn(`JSON unavailable: ${path}`, e);
     return null;
   }
 }
 
+async function loadGeoJsonOptional(path) {
+  const json = await loadJsonOptional(path);
+  return Array.isArray(json?.features) && json.features.length ? json : null;
+}
 
-async function loadJsonOptional(path) {
-  try {
-    const res = await fetch(bustDataUrl(path), { cache: 'no-store' });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch (e) {
-    console.warn(`Optional JSON not loaded: ${path}`, e);
-    return null;
-  }
+function isNationalReportRow(row) {
+  return /^N\d+$/.test(row.report_no) && /^\d{4}-\d{2}-\d{2}$/.test(row.reporting_date)
+    && Number(row.drc_confirmed_cases) > 0;
+}
+
+function isNotificationRow(row) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(row.date) && typeof row.admin_level === 'string'
+    && typeof row.new_confirmed_cases === 'number' && Number.isFinite(row.new_confirmed_cases);
 }
 
 function hasBoundaries() {
@@ -1153,7 +1174,9 @@ function populateReportDateControls() {
   reportDatesCache = availableCaseDates();
   const select = document.getElementById('reportDateSelect');
   const slider = document.getElementById('reportDateSlider');
-  if (!select || !slider || !reportDatesCache.length) return;
+  if (!select || !slider) return;
+  select.disabled = slider.disabled = !reportDatesCache.length;
+  if (!reportDatesCache.length) return;
   select.innerHTML = reportDatesCache.map(d => {
     const meta = reportSummaryForDate(d);
     const label = `${displayDateLabel(d)}${meta?.report_no ? ' (' + meta.report_no + ')' : ''}`;
@@ -1243,16 +1266,17 @@ function populateControls() {
   monthsCache = [...new Set(flows.map(d => d.month))].sort();
   const monthSelect = document.getElementById('monthSelect');
   monthSelect.innerHTML = monthsCache.map(m => `<option value="${m}">${m}</option>`).join('');
-  monthSelect.value = monthsCache[monthsCache.length - 1];
+  monthSelect.value = monthsCache.at(-1) || '';
 
   populateReportDateControls();
 
   const monthSlider = document.getElementById('monthSlider');
   if (monthSlider) {
     monthSlider.min = 0;
-    monthSlider.max = monthsCache.length - 1;
-    monthSlider.value = monthsCache.length - 1;
-    document.getElementById('monthSliderLabel').textContent = monthsCache[monthsCache.length - 1];
+    monthSlider.disabled = !monthsCache.length;
+    monthSlider.max = Math.max(0, monthsCache.length - 1);
+    monthSlider.value = monthSlider.max;
+    document.getElementById('monthSliderLabel').textContent = monthsCache.at(-1) || '—';
     document.getElementById('monthStartLabel').textContent = monthsCache[0] || '—';
     document.getElementById('monthEndLabel').textContent = monthsCache[monthsCache.length - 1] || '—';
 
@@ -1366,10 +1390,10 @@ function formatInternationalSummary(country) {
 }
 
 function setEpiKpis() {
-  const row = publicReportSummary.slice().sort((a,b)=>String(a.reporting_date).localeCompare(String(b.reporting_date))).at(-1);
+  const row = latestNationalSummary();
   const write = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
   const c = row?.drc_confirmed_cases, d = row?.drc_confirmed_deaths;
-  const valid = c !== null && d !== null && Number.isFinite(Number(c)) && Number(c)>0 && Number.isFinite(Number(d)) && Number(d)>=0 && Number(d)<=Number(c);
+  const valid = c != null && d != null && Number.isFinite(Number(c)) && Number(c)>0 && Number.isFinite(Number(d)) && Number(d)>=0 && Number(d)<=Number(c);
   write('kpiTotal',valid ? fmt.format(Number(c)) : '—');
   write('kpiKinshasa',valid ? fmt.format(Number(d)) : '—');
   write('kpiTotalMeta',row ? `${row.report_no} · ${row.reporting_date} · INSP` : '—');
@@ -4199,32 +4223,62 @@ function updateDashboard() {
 
 async function main() {
   initLanguageControls();
-  [origins, destinations, flows, scenarios, population, healthZoneBoundaries, ugandaProfile, cases, airAdjustment, contactFollowup, ugandaFmpFlows, ugandaDistrictFlows, reportSummary, healthZoneRwi, responseIndicators, ugandaEvdSummary, ugandaEvdDailyCases, ugandaEvdHistory, publicReportSummary, publicCountryTotals, finalSizeProjectionData, trueInfectionEstimateData, healthZoneActivity, rtEstimates, cfrEstimates, shortMlForecastData, internationalCasesData, sitrepNotifications] = await Promise.all([
-    loadCsv(files.origins), loadCsv(files.destinations), loadCsv(files.flows), loadCsv(files.scenarios), loadCsvOptional(files.population), loadGeoJsonOptional(files.boundaries), loadCsvOptional(files.ugandaProfile), loadCsvOptional(files.cases), loadCsvOptional(files.airAdjustment), loadCsvOptional(files.contactFollowup), loadCsvOptional(files.ugandaFmpFlows), loadCsvOptional(files.ugandaDistrictFlows), loadCsvOptional(files.reportSummary), loadCsvOptional(files.rwi), loadCsvOptional(files.response), loadCsvOptional(files.ugandaEvd), loadCsvOptional(files.ugandaEvdDaily), loadCsvOptional(files.ugandaEvdHistory), loadCsvOptional(files.publicReports), loadCsvOptional(files.publicCountries), loadJsonOptional(files.finalProjection), loadJsonOptional(files.trueInfectionEstimate), loadCsvOptional(files.healthZoneActivity), loadCsvOptional(files.rtEstimates), loadCsvOptional(files.cfrEstimates), loadJsonOptional(files.shortMlForecast), loadJsonOptional(files.internationalCases), loadCsvOptional(files.notifications)
+
+  // Each source has a timeout and a safe default. Show headline totals as
+  // soon as the national files settle, independently of heavier map inputs.
+  const national = Promise.all([
+    loadCsvOptional(files.publicReports, isNationalReportRow),
+    loadCsvOptional(files.reportSummary, isNationalReportRow),
+  ]).then(rows => {
+    [publicReportSummary, reportSummary] = rows;
+    nationalDataSettled = true;
+    setEpiKpis();
+  });
+  const countries = loadCsvOptional(files.publicCountries).then(rows => {
+    publicCountryTotals = rows;
+    if (nationalDataSettled) setEpiKpis();
+  });
+
+  // Daily notifications are supplementary: never wait for them to render
+  // the map and national totals. Refresh dependent panels if they arrive.
+  void loadCsvOptional(files.notifications, isNotificationRow).then(rows => {
+    sitrepNotifications = rows;
+    notificationsState = rows.length ? 'loaded' : 'unavailable';
+    if (nationalDataSettled) updateDataStatusText();
+    if (dashboardReady && rows.length) requestDashboardUpdate();
+  });
+
+  const inputs = Promise.all([
+    loadCsvOptional(files.origins), loadCsvOptional(files.destinations), loadCsvOptional(files.flows),
+    loadCsvOptional(files.scenarios), loadCsvOptional(files.population), loadGeoJsonOptional(files.boundaries),
+    loadCsvOptional(files.ugandaProfile), loadCsvOptional(files.cases), loadCsvOptional(files.airAdjustment),
+    loadCsvOptional(files.contactFollowup), loadCsvOptional(files.ugandaFmpFlows), loadCsvOptional(files.ugandaDistrictFlows),
+    loadCsvOptional(files.rwi), loadCsvOptional(files.response), loadCsvOptional(files.ugandaEvd),
+    loadCsvOptional(files.ugandaEvdDaily), loadCsvOptional(files.ugandaEvdHistory), loadJsonOptional(files.finalProjection),
+    loadJsonOptional(files.trueInfectionEstimate), loadCsvOptional(files.healthZoneActivity), loadCsvOptional(files.rtEstimates),
+    loadCsvOptional(files.cfrEstimates), loadJsonOptional(files.shortMlForecast), loadJsonOptional(files.internationalCases)
   ]);
+  const [rows] = await Promise.all([inputs, national, countries]);
+  [origins, destinations, flows, scenarios, population, healthZoneBoundaries, ugandaProfile,
+    cases, airAdjustment, contactFollowup, ugandaFmpFlows, ugandaDistrictFlows, healthZoneRwi,
+    responseIndicators, ugandaEvdSummary, ugandaEvdDailyCases, ugandaEvdHistory, finalSizeProjectionData,
+    trueInfectionEstimateData, healthZoneActivity, rtEstimates, cfrEstimates, shortMlForecastData, internationalCasesData] = rows;
   buildIndexes();
   initMap();
   populateControls();
-  const summaryRows = (reportSummary || []).slice().sort((a, b) => new Date(a.reporting_date) - new Date(b.reporting_date));
-  const latestSummary = summaryRows[summaryRows.length - 1] || null;
-  const firstSummary = summaryRows[0] || null;
-  const latestReport = latestSummary?.report_no || 'latest SitRep';
-  const firstReport = firstSummary?.report_no || 'first SitRep';
-  const latestReporting = latestSummary?.reporting_date ? displayDateLabel(latestSummary.reporting_date) : 'latest reporting date';
-  const latestPublished = latestSummary?.publication_date ? displayDateLabel(latestSummary.publication_date) : 'latest publication date';
-  updateDataStatusText();
-  const popMsg = hasPopulationData() ? `人口データ ${population.length}行` : '人口データ未読込';
-  const boundaryMsg = hasBoundaries() ? `health-zoneポリゴン ${healthZoneBoundaries.features.length}件` : 'ポリゴン境界未読込';
-  const caseMsg = cases.length ? `症例データ ${availableCaseDates().length}報告日・${cases.length}行（選択中 ${selectedCaseDate()}）` : '症例データ未読込';
-  const rwiMsg = healthZoneRwi.length ? `RWI ${healthZoneRwi.length} zones` : 'RWI未読込';
-  const responseMsg = responseIndicators.length ? `response指標 ${responseIndicators.length}行` : 'response指標未読込';
-  const ugandaMsg = ugandaFmpFlows.length ? `Uganda DTM ${ugandaFmpFlows.length} FMP / ${ugandaDistrictFlows.length} district` : 'Uganda DTM未読込';
-  updateDataStatusText();
   updateDashboard();
+  dashboardReady = true;
   setTimeout(() => { fitMapToData(); syncRightPanelHeight(); }, 300);
 }
 
 main().catch(err => {
   console.error(err);
-  document.body.insertAdjacentHTML('afterbegin', `<div style="background:#fee4e2;color:#912018;padding:12px 20px;font-weight:700">Dashboard failed to load: ${err.message}</div>`);
+  const notice = document.getElementById('dataConsistencyNotice');
+  if (notice) {
+    notice.hidden = false;
+    notice.textContent = textByLang(
+      '一部の表示を準備できませんでした。取得できた集計値は引き続き表示しています。',
+      'Some panels could not be initialized. Available totals are still shown.'
+    );
+  }
 });
