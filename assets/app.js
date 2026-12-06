@@ -494,7 +494,9 @@ async function readDataFile(path, read) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), DATA_TIMEOUT_MS);
   try {
-    const res = await fetch(path, { signal: controller.signal });
+    const revision = typeof DATA_REVISIONS === 'undefined' ? '' : DATA_REVISIONS[path];
+    const url = revision ? `${path}?v=${revision}` : path;
+    const res = await fetch(url, { signal: controller.signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await read(res);
   } finally {
@@ -870,7 +872,16 @@ function updateResponseTimelineChart() {
   }, { responsive:true, displayModeBar:false });
   const stat = document.getElementById('responseStats');
   if (stat) {
-    stat.innerHTML = selectedRow ? `${responseMetricLabel(metric)} latest available by selected date: <strong>${responseMetricFormat(metric, selectedRow.value)}</strong> (${displayDateLabel(selectedRow.date)}${selectedRow.report_no ? ', ' + selectedRow.report_no : ''}). Response data are heterogeneous across SitReps and should be interpreted as operational indicators, not direct measures of intervention effectiveness.` : 'No response data available for this metric.';
+    const missing = selected && (!selectedRow || selectedRow.date !== selected);
+    const sourceDate = selectedRow ? `${displayDateLabel(selectedRow.date)}${selectedRow.report_no ? ', ' + selectedRow.report_no : ''}` : '';
+    const officialAlerts = metric === 'alert_investigation_rate' && selectedRow?.source?.includes('Table 3 and narrative');
+    const label = officialAlerts ? textByLang('通報の検証率', 'Alert verification rate') : responseMetricLabel(metric);
+    const available = selectedRow ? textByLang(
+      `${label}：${responseMetricFormat(metric, selectedRow.value)}（${sourceDate}）。`,
+      `${label}: ${responseMetricFormat(metric, selectedRow.value)} (${sourceDate}).`) : '';
+    stat.textContent = (missing ? textByLang(
+      `${displayDateLabel(selected)}の比較可能な値はありません。`,
+      `No comparable value for ${displayDateLabel(selected)}. `) : '') + available;
   }
 }
 
@@ -969,15 +980,23 @@ function rwiRowsForChart() {
   const f = currentFilters();
   const caseById = new Map();
   const caseByName = new Map();
+  const rwiZoneKey = (province, name) => {
+    const key = p => normalizedString(p).replace(/[^a-z0-9]/g, '');
+    const composite = `${key(province)}:${key(name)}`;
+    return composite === 'ituri:gethy' ? 'ituri:gety' : composite;
+  };
   for (const c of caseRowsLatest()) {
     if (c.zone_id) caseById.set(String(c.zone_id), c);
-    if (c.health_zone) caseByName.set(normalizedString(c.health_zone), c);
+    if (c.health_zone && c.province) {
+      const key = rwiZoneKey(c.province, c.health_zone);
+      caseByName.set(key, caseByName.has(key) ? null : c);
+    }
   }
   const popLookup = populationLookupForMonth(f.month);
   return healthZoneRwi.map((r, idx) => {
     const id = String(r.zone_id || '');
     const name = String(r.zone_name || '');
-    const c = caseById.get(id) || caseByName.get(normalizedString(name)) || { confirmed_cases: 0, confirmed_deaths: 0 };
+    const c = caseById.get(id) || caseByName.get(rwiZoneKey(r.province, name)) || { confirmed_cases: 0, confirmed_deaths: 0 };
     const pop = popLookup.byId.get(id) || popLookup.byName.get(normalizedString(name)) || {};
     const populationValue = toNumber(pop.population);
     const casesValue = toNumber(c.confirmed_cases);
@@ -1137,7 +1156,9 @@ function updateRwiScatterChart() {
   const ys = corrRows.map(r => transformY(r[yKey]));
   const rho = spearman(xs, ys);
   const r = pearson(xs, ys);
-  const selected = displayDateLabel(selectedCaseDate());
+  const date = selectedCaseDate();
+  const no = nationalReportRows().find(r => r.reporting_date === date)?.report_no || '';
+  const selected = [displayDateLabel(date), no].filter(Boolean).join(' / ');
   const displayLabel = display === 'all' ? 'all health zones' : (display === 'top25' ? 'top 25 affected health zones' : 'affected health zones only');
   Plotly.newPlot('rwiScatterChart', traces, {
     margin: { l: 74, r: 18, t: 34, b: 88 },
@@ -1149,7 +1170,7 @@ function updateRwiScatterChart() {
     annotations: analysisRows.length ? [] : [{ text:'No health zones match the selected display mode', x:0.5, y:0.5, xref:'paper', yref:'paper', showarrow:false }]
   }, { responsive: true, displayModeBar: false });
   const stat = document.getElementById('rwiStats');
-  if (stat) stat.innerHTML = `Selected reporting date: <strong>${selected}</strong>; display: <strong>${displayLabel}</strong>; outcome: <strong>${plotYTitle}</strong>. Points used for correlation: <strong>${fmt.format(corrRows.length)}</strong>. Spearman ρ: <strong>${Number.isFinite(rho) ? rho.toFixed(2) : '—'}</strong>; Pearson r: <strong>${Number.isFinite(r) ? r.toFixed(2) : '—'}</strong>. Zero-case zones are hidden by default; in all-zone mode they are shown as small, transparent grey points. This is exploratory and ecological, not causal.`;
+  if (stat) stat.innerHTML = `Selected reporting date: <strong>${selected}</strong>; display: <strong>${displayLabel}</strong>; outcome: <strong>${plotYTitle}</strong>. Points used for correlation: <strong>${fmt.format(corrRows.length)}</strong>. Spearman ρ: <strong>${Number.isFinite(rho) ? rho.toFixed(2) : '—'}</strong>; Pearson r: <strong>${Number.isFinite(r) ? r.toFixed(2) : '—'}</strong>. Zero-case zones are hidden by default; in all-zone mode they are shown as small, transparent grey points. RWI and population use existing reference data; only the case counts come from the selected report. Ecological comparison, not causal.`;
 }
 
 function addBoundaryLegend(metric, breaks) {
@@ -3990,6 +4011,7 @@ function healthZoneStatusClass(row) {
   const code = String(row?.activity_status || '');
   if (code.includes('cooldown')) return 'cooldown';
   if (code.includes('watch')) return 'watch';
+  if (code === 'unknown') return 'stale';
   return 'active';
 }
 
@@ -4009,7 +4031,7 @@ function updateHealthZoneActivityPanel() {
   const referenceNo = rows[0].reference_report_no || '';
   const referenceDate = rows[0].reference_date || '';
   const counts = rows.reduce((acc, r) => {
-    const code = String(r.activity_status || 'active_0_21');
+    const code = String(r.activity_status || 'unknown');
     acc[code] = (acc[code] || 0) + 1;
     return acc;
   }, {});
@@ -4017,10 +4039,10 @@ function updateHealthZoneActivityPanel() {
   const latestNationalDate = latestNationalSummary()?.reporting_date || '';
   const hzOutdated = latestNationalDate && latestNationalDate > referenceDate;
   if (noteEl) {
-    noteEl.hidden = !hzOutdated;
+    noteEl.hidden = !hzOutdated && !counts.unknown;
     noteEl.textContent = hzOutdated
       ? textByLang(`注意：この表は${displayDateLabel(referenceDate)}時点の保健区データです。全国の最新データ（${displayDateLabel(latestNationalDate)}）とは同期していません。各保健区の隔離判断には使用しないでください。`, `CAUTION: health-zone data are only available through ${referenceDate}, older than the national snapshot (${latestNationalDate}); do not use for decisions on quarantine.`, `ATTENTION : données par zone au ${referenceDate}, antérieures aux totaux nationaux du ${latestNationalDate}. Ne pas utiliser pour décider d'une quarantaine.`)
-      : '';
+      : counts.unknown ? textByLang(`最終新規報告日を確認できない保健区：${counts.unknown}。`, `Zones with unverified last report date: ${counts.unknown}.`) : '';
   }
   summaryEl.innerHTML = [
     mkCard(`${referenceNo || '—'} / ${displayDateLabel(referenceDate)}`, textByLang('基準SitRep', 'Reference SitRep', 'SitRep de référence')),
@@ -4035,8 +4057,8 @@ function updateHealthZoneActivityPanel() {
     if (!q) return true;
     return normalizedString(`${r.province || ''} ${r.health_zone || ''} ${r.activity_status || ''} ${healthZoneStatusLabel(r)}`).includes(q);
   }).sort((a, b) => {
-    const da = toNumber(a.days_since_last_increase);
-    const db = toNumber(b.days_since_last_increase);
+    const da = a.last_increase_report_date ? toNumber(a.days_since_last_increase) : Infinity;
+    const db = b.last_increase_report_date ? toNumber(b.days_since_last_increase) : Infinity;
     if (da !== db) return da - db;
     const ca = toNumber(a.cumulative_confirmed);
     const cb = toNumber(b.cumulative_confirmed);
@@ -4061,7 +4083,7 @@ function updateHealthZoneActivityPanel() {
         <td><strong>${escapeHtml(r.health_zone || '')}</strong></td>
         <td class="num">${fmt.format(Math.round(toNumber(r.cumulative_confirmed)))}</td>
         <td>${displayDateLabel(r.last_increase_report_date)}</td>
-        <td class="num">${fmt.format(Math.round(toNumber(r.days_since_last_increase)))}${textByLang('日（当時）', 'd (then)', ' j (à la date)')}</td>
+        <td class="num">${r.last_increase_report_date ? fmt.format(Math.round(toNumber(r.days_since_last_increase))) + textByLang('日（当時）', 'd (then)', ' j (à la date)') : '—'}</td>
         <td><span class="hz-status-badge ${cls}">${escapeHtml(hzOutdated ? textByLang('現在判定不可', 'Not current', 'Non actuel') : healthZoneStatusLabel(r))}</span></td>
       </tr>`;
     }).join('');
@@ -4070,7 +4092,7 @@ function updateHealthZoneActivityPanel() {
 
 
 function finiteRows(rows, keys) {
-  return (rows || []).filter(r => keys.every(k => Number.isFinite(toNumber(r[k]))));
+  return (rows || []).filter(r => keys.every(k => r[k] != null && String(r[k]).trim() !== '' && Number.isFinite(Number(r[k]))));
 }
 
 function latestFiniteRow(rows, key) {
@@ -4110,12 +4132,10 @@ function updateRtTrendChart() {
   Plotly.newPlot(el, traces, layout, { responsive: true, displayModeBar: false });
   const latest = latestFiniteRow(rows, 'rt_median');
   if (stats && latest) {
-    const gtMean = latest.generation_time_mean_days || '15';
-    const gtSd = latest.generation_time_sd_days || '6';
     stats.textContent = textByLang(
-      `最新Rt ${toNumber(latest.rt_median).toFixed(2)}（${displayDateLabel(latest.date)}）。報告確定例ベースの近似推定です（世代時間 平均${gtMean}日、SD ${gtSd}日）。`,
-      `Latest Rt ${toNumber(latest.rt_median).toFixed(2)} (${displayDateLabel(latest.date)}). Approximate estimate based on reported confirmed cases (generation time mean ${gtMean} d, SD ${gtSd} d).`,
-      `Rt récent ${toNumber(latest.rt_median).toFixed(2)} (${displayDateLabel(latest.date)}). Estimation approximative fondée sur les cas confirmés rapportés (temps de génération moyen ${gtMean} j, SD ${gtSd} j).`
+      `最新Rt ${toNumber(latest.rt_median).toFixed(2)}（${displayDateLabel(latest.date)}、${latest.report_no}）。報告確定例ベースの近似推定です。`,
+      `Latest Rt ${toNumber(latest.rt_median).toFixed(2)} (${displayDateLabel(latest.date)}, ${latest.report_no}). Approximate estimate based on reported confirmed cases.`,
+      `Rt récent ${toNumber(latest.rt_median).toFixed(2)} (${displayDateLabel(latest.date)}, ${latest.report_no}). Estimation approximative fondée sur les cas confirmés rapportés.`
     );
   }
 }
@@ -4182,9 +4202,9 @@ function updateCfrTrendChart() {
     const ciTextEn = Number.isFinite(low) && Number.isFinite(high) ? ` (95% CI ${(low * 100).toFixed(1)}–${(high * 100).toFixed(1)}%)` : '';
     const ciTextFr = Number.isFinite(low) && Number.isFinite(high) ? ` (IC 95 % ${(low * 100).toFixed(1)}–${(high * 100).toFixed(1)} %)` : '';
     stats.textContent = textByLang(
-      `最新：粗CFR ${(toNumber(latest.crude_cfr) * 100).toFixed(1)}%、遅れ補正CFR ${adjPct}%${ciTextJa}。報告から死亡までの遅れ中央値${medianDelay}日を固定した近似区間です。`,
-      `Latest: crude CFR ${(toNumber(latest.crude_cfr) * 100).toFixed(1)}%, delay-adjusted CFR ${adjPct}%${ciTextEn}. The interval is approximate, conditional on a fixed median report-to-death delay of ${medianDelay} days.`,
-      `Dernier point : CFR brut ${(toNumber(latest.crude_cfr) * 100).toFixed(1)} %, CFR ajusté ${adjPct} %${ciTextFr}. Intervalle approximatif avec un délai médian rapport–décès fixé à ${medianDelay} jours.`
+      `最新（${latest.report_no}、${displayDateLabel(latest.date)}）：粗CFR ${(toNumber(latest.crude_cfr) * 100).toFixed(1)}%、遅れ補正CFR ${adjPct}%${ciTextJa}。報告から死亡までの遅れ中央値${medianDelay}日を固定した近似区間です。`,
+      `Latest (${latest.report_no}, ${displayDateLabel(latest.date)}): crude CFR ${(toNumber(latest.crude_cfr) * 100).toFixed(1)}%, delay-adjusted CFR ${adjPct}%${ciTextEn}. The interval is approximate, conditional on a fixed median report-to-death delay of ${medianDelay} days.`,
+      `Dernier point (${latest.report_no}, ${displayDateLabel(latest.date)}) : CFR brut ${(toNumber(latest.crude_cfr) * 100).toFixed(1)} %, CFR ajusté ${adjPct} %${ciTextFr}. Intervalle approximatif avec un délai médian rapport–décès fixé à ${medianDelay} jours.`
     );
   }
 }
