@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TRACKER = Path(sys.argv[1])
+TRACKER = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 
 REPORTS = {
     "181": ("2026-11-11", "2026-11-12"),
@@ -372,23 +372,33 @@ def q(values, p):
     hi = math.ceil(pos)
     return values[lo] if lo == hi else values[lo] + (values[hi] - values[lo]) * (pos - lo)
 
-def write_predictions():
-    rows = national_rows()
+def write_predictions(report_no="N201", *, as_of=dt.date(2026, 12, 1), contact_rate=None,
+                      active_zones=None, source_pdf=None):
+    rows = [r for r in national_rows() if dt.date.fromisoformat(r["reporting_date"]) <= as_of]
+    if not rows or rows[-1]["report_no"] != report_no or rows[-1]["reporting_date"] != as_of.isoformat():
+        raise ValueError("Forecast origin does not match national archive")
+    # This is the original model's non-negative cumulative increment feature,
+    # not a claim that increments are the observed 24-hour notification count.
     current = int(rows[-1]["drc_confirmed_cases"])
     inc = [max(0, int(rows[i]["drc_confirmed_cases"]) - (int(rows[i - 1]["drc_confirmed_cases"]) if i else 0)) for i in range(len(rows))]
     recent = inc[-10:]
     rt = max(0.2, min(1.35, statistics.mean(recent[-5:]) / max(1, statistics.mean(inc[-15:-5]))))
-    rng = random.Random(201)
+    rng = random.Random(201)  # Stable seed retained from the original method.
     n = 5000
     horizon = 365
-    contact_rate = sum(v[1] for v in N201_CONTACTS.values()) / sum(v[0] for v in N201_CONTACTS.values())
-    n_active_zones = len({
-        (r["province"], r["health_zone"])
-        for r in read_csv("sitrep_daily_notifications.csv")
-        if r["date"] >= "2026-11-11"
-        and r["admin_level"] == "health_zone"
-        and int(float(r["new_confirmed_cases"] or 0)) > 0
-    })
+    if report_no != "N201" and (contact_rate is None or active_zones is None or not source_pdf):
+        raise ValueError("New forecast origins need validated follow-up, active zones and official PDF")
+    if contact_rate is None:
+        contact_rate = sum(v[1] for v in N201_CONTACTS.values()) / sum(v[0] for v in N201_CONTACTS.values())
+    if active_zones is None:
+        active_zones = len({
+            (r["province"], r["health_zone"])
+            for r in read_csv("sitrep_daily_notifications.csv")
+            if "2026-11-11" <= r["date"] <= as_of.isoformat()
+            and r["admin_level"] == "health_zone"
+            and int(float(r["new_confirmed_cases"] or 0)) > 0
+        })
+    n_active_zones = active_zones
     response_penalty = max(0.86, min(1.10, 1 + (0.82 - contact_rate) * 0.70 + max(0, n_active_zones - 38) * 0.0015))
 
     def date_quantile(dates, p):
@@ -413,7 +423,7 @@ def write_predictions():
             "not_reached_probability": round(1 - len(dates) / n, 4),
         }
 
-    date0 = dt.date(2026, 12, 1)
+    date0 = as_of
     dates = []
     for day in range(horizon):
         if day < 90 or (day + 1) % 7 == 0:
@@ -603,9 +613,9 @@ def write_predictions():
     final_json = {
         "updated_at": dt.datetime.now(dt.UTC).isoformat(),
         "method": "historical_ai_ensemble_final_size",
-        "source": "data/report_summary.csv; data/cases_by_hz.csv; data/sitrep_daily_notifications.csv",
-        "source_sitrep": "N201",
-        "report_date": "2026-12-01",
+        "source": "data/public_report_summary.csv; data/sitrep_daily_notifications.csv" + (f"; {source_pdf} Tables 1 and 4" if source_pdf else ""),
+        "source_sitrep": report_no,
+        "report_date": as_of.isoformat(),
         "horizon_days": horizon,
         "historical_profiles": HISTORICAL_OUTBREAK_PROFILES,
         "features": {
@@ -635,26 +645,32 @@ def write_predictions():
             "persistent": {"ja": "伝播持続", "en": "Persistent transmission", "fr": "Transmission persistante"},
         },
         "dates": {
-            "2026-12-01": {
-                "report_no": "N201",
-                "reporting_date": "2026-12-01",
+            as_of.isoformat(): {
+                "report_no": report_no,
+                "reporting_date": as_of.isoformat(),
                 "current_cumulative_cases": current,
                 "models": models,
             }
         },
     }
-    (ROOT / "data/final_size_projection.json").write_text(json.dumps(final_json, indent=2), encoding="utf-8")
+    final_path = ROOT / "data/final_size_projection.json"
+    if source_pdf and final_path.exists():
+        archived = json.loads(final_path.read_text(encoding="utf-8"))
+        if archived.get("method") != final_json["method"]:
+            raise ValueError("Existing long-term forecast has a different model; not overwriting")
+        dates_with_outputs = {**archived.get("dates", {}), **final_json["dates"]}
+        final_json["dates"] = dict(sorted(dates_with_outputs.items()))
 
     short = {
         "updated_at": dt.datetime.now(dt.UTC).isoformat(),
-        "source_sitrep": "N201",
-        "report_date": "2026-12-01",
+        "source_sitrep": report_no,
+        "report_date": as_of.isoformat(),
         "method": "ai_assisted_branching_process_reported_cases",
         "horizons_days": [7, 14, 21, 28],
         "models": {"branching": {"weeks": []}},
         "backtest": {"n_origins": 0, "branching_mae_weekly": "—"},
     }
-    start = dt.date(2026, 12, 2)
+    start = as_of + dt.timedelta(days=1)
     base = statistics.mean(inc[-7:])
     for wk in range(4):
         vals = []
@@ -670,6 +686,7 @@ def write_predictions():
             "q05": round(q(vals, .05), 1), "q25": round(q(vals, .25), 1),
             "median": round(q(vals, .5), 1), "q75": round(q(vals, .75), 1), "q95": round(q(vals, .95), 1),
         })
+    final_path.write_text(json.dumps(final_json, indent=2), encoding="utf-8")
     (ROOT / "data/short_term_ml_forecast.json").write_text(json.dumps(short, indent=2), encoding="utf-8")
 
 def write_true_infections():
