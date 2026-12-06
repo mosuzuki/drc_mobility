@@ -13,7 +13,6 @@ const files = {
   ugandaDistrictFlows: 'data/uganda_district_flows_2026.csv',
   reportSummary: 'data/report_summary.csv',
   publicReports: 'data/public_report_summary.csv',
-  publicProvinces: 'data/public_province_reports.json',
   publicCountries: 'data/public_country_totals.csv',
   notifications: 'data/sitrep_daily_notifications.csv',
   rwi: 'data/health_zone_rwi.csv',
@@ -31,7 +30,7 @@ const files = {
 };
 
 let origins = [], destinations = [], flows = [], scenarios = [], population = [], ugandaProfile = [], cases = [], airAdjustment = [], contactFollowup = [], ugandaFmpFlows = [], ugandaDistrictFlows = [], reportSummary = [], healthZoneRwi = [], responseIndicators = [], ugandaEvdSummary = [], ugandaEvdDailyCases = [], ugandaEvdHistory = [], healthZoneActivity = [], rtEstimates = [], cfrEstimates = [];
-let publicReportSummary = [], publicCountryTotals = [], publicProvinceReports = [];
+let publicReportSummary = [], publicCountryTotals = [];
 let internationalCasesData = null;
 let sitrepNotifications = [];
 let notificationsState = 'loading';
@@ -41,7 +40,7 @@ let finalSizeProjectionData = null;
 let shortMlForecastData = null;
 let trueInfectionEstimateData = null;
 let healthZoneBoundaries = null;
-let mapMode = 'province';
+let mapMode = 'cases';
 let map, layerGroup;
 let choroLegend = null;
 let monthsCache = [];
@@ -282,8 +281,6 @@ function applyStaticLanguage() {
   const en = document.getElementById('langEn');
   if (ja) ja.classList.toggle('active', currentLang === 'ja');
   if (en) en.classList.toggle('active', currentLang === 'en');
-  setTextById('modeProvince', textByLang('州別実績', 'Province observations'));
-  setTextById('modeCases', textByLang('保健区別（過去データ）', 'Health zones (archive)'));
   refreshFinalSizeScenarioOptions();
   updateDataStatusText();
 }
@@ -302,18 +299,6 @@ function initLanguageControls() {
   const en = document.getElementById('langEn');
   if (ja) ja.addEventListener('click', () => setLanguage('ja'));
   if (en) en.addEventListener('click', () => setLanguage('en'));
-  const archive = document.getElementById('modeCases');
-  const button = document.createElement('button');
-  button.id = 'modeProvince';
-  button.type = 'button';
-  button.className = 'toggle layer-toggle active';
-  button.addEventListener('click', () => setMapMode('province'));
-  archive?.before(button);
-  archive?.classList.remove('active');
-  const details = document.createElement('details');
-  details.id = 'publicProvinceTable';
-  details.className = 'map-data-notice';
-  document.getElementById('map')?.after(details);
   applyStaticLanguage();
 }
 
@@ -342,22 +327,25 @@ function healthZoneFreshness() {
 
 function refreshFreshnessNotices() {
   const national = latestNationalSummary();
-  const archived = latestDetailedSummary();
-  const province = validProvinceReports().at(-1);
+  const regionalDate = availableCaseDates().at(-1);
+  const regional = regionalDate && nationalReportRows().find(r => r.reporting_date === regionalDate);
+  const finalDate = finalSizeProjectionData?.dates && Object.keys(finalSizeProjectionData.dates).sort().at(-1);
+  const final = finalDate && finalSizeProjectionData.dates[finalDate];
   const el = document.getElementById('dataConsistencyNotice');
   const mapEl = document.getElementById('healthZoneMapNotice');
   if (el) {
     el.hidden = false;
+    const label = (r, date) => date ? `${r?.report_no ? r.report_no + ' ' : ''}(${date})` : '—';
+    const nat = label(national, national?.reporting_date);
+    const reg = label(regional, regionalDate);
+    const forecast = label(final, finalDate);
     el.textContent = textByLang(
-      `全国実績：${national?.report_no || '—'}（${national?.reporting_date || '—'}）。州別実績：${province?.report_no || '未取得'}（${province?.reporting_date || '—'}）。保健区別データ・最終サイズ／終息時期推定は過去版（${archived?.report_no || '—'}、${archived?.reporting_date || '—'}）。`,
-      `National observations: ${national?.report_no || '—'} (${national?.reporting_date || '—'}). Province observations: ${province?.report_no || 'unavailable'} (${province?.reporting_date || '—'}). Health-zone data and final-size/end-date estimates are archival (${archived?.report_no || '—'}, ${archived?.reporting_date || '—'}).`);
+      `全国実績：${nat}。保健区別実績：${reg}。最終規模・終息時期推定の基準：${forecast}。`,
+      `National observations: ${nat}. Health-zone observations: ${reg}. Final size/end-date estimate basis: ${forecast}.`);
   }
   if (mapEl) {
     mapEl.hidden = false;
-    const regionalDate = availableCaseDates().at(-1);
-    mapEl.textContent = mapMode === 'province'
-      ? (province ? textByLang(`INSP ${province.report_no} 表1・${province.reporting_date}の州別確定例。灰色は表1に記載なし。`, `INSP ${province.report_no}, Table 1, ${province.reporting_date}. Gray: not listed in Table 1.`) : textByLang('検証済み州別データを取得できませんでした。', 'Verified province data unavailable.'))
-      : regionalDate
+    mapEl.textContent = regionalDate
       ? textByLang(`地域別症例データの最新日：${regionalDate}`, `Regional case data through ${regionalDate}`)
       : textByLang('地域別症例データを取得できなかったため、症例バブルは表示していません。', 'Regional case data are unavailable; case bubbles are not shown.');
   }
@@ -1427,13 +1415,13 @@ function setEpiKpis() {
 
 function setMapMode(mode) {
   mapMode = mode;
-  const ids = ['province','movement','cases','risk','weighted','contact','air','uganda','uganda_border','uganda_import','population','density','rwi','response_contact_gap','response_intensity'];
+  const ids = ['movement','cases','risk','weighted','contact','air','uganda','uganda_border','uganda_import','population','density','rwi','response_contact_gap','response_intensity'];
   ids.forEach(m => {
     const modeIdMap = { uganda:'Uganda', uganda_border:'UgandaBorder', uganda_import:'UgandaImport', air:'Air', contact:'Contact', rwi:'Rwi', response_contact_gap:'ContactGap', response_intensity:'ResponseIntensity' };
     const el = document.getElementById('mode' + (modeIdMap[m] || (m.charAt(0).toUpperCase() + m.slice(1))));
     if (el) el.classList.toggle('active', mode === m);
   });
-  const labels = { province:textByLang('州別実績', 'Province observations'), movement:'Movement', cases:'Cases (archive)', risk:'Spread risk', weighted:'Weighted risk', contact:'Contact-adjusted risk', air:'Air-adjusted risk', uganda:'Uganda projection', uganda_border:'Uganda border flow', uganda_import:'Uganda importation pressure', population:'Population', density:'Density', rwi:'Relative wealth percentile', response_contact_gap:'Contact gap', response_intensity:'Response intensity' };
+  const labels = { movement:'Movement', cases:'Cases', risk:'Spread risk', weighted:'Weighted risk', contact:'Contact-adjusted risk', air:'Air-adjusted risk', uganda:'Uganda projection', uganda_border:'Uganda border flow', uganda_import:'Uganda importation pressure', population:'Population', density:'Density', rwi:'Relative wealth percentile', response_contact_gap:'Contact gap', response_intensity:'Response intensity' };
   const activeLayerLabel = document.getElementById('activeLayerLabel');
   if (activeLayerLabel) activeLayerLabel.textContent = labels[mode] || 'Movement';
   updateDashboard();
@@ -2026,7 +2014,9 @@ function caseForZone(zoneId, zoneName) {
 
 function caseRowsForMap() {
   return caseRowsLatest().map(r => {
-    const d = destById(r.zone_id) || destByName(r.health_zone) || {};
+    const candidate = destById(r.zone_id) || destByName(r.health_zone);
+    const provinceKey = p => normalizedString(p).replace(/[^a-z0-9]/g, '');
+    const d = candidate && r.province && provinceKey(candidate.province) === provinceKey(r.province) ? candidate : {};
     return {
       ...d,
       ...r,
@@ -2887,142 +2877,6 @@ function updateRiskMap() {
   });
 }
 
-// These observations use INSP Table 1 only, never operational-zone or mobility data.
-function publicProvinceKey(s) {
-  return String(s).normalize('NFKD').toLowerCase().replace(/[^a-z]/g, '');
-}
-
-function validProvinceReports() {
-  const national = new Map(nationalReportRows().map(r => [r.report_no, r]));
-  return publicProvinceReports.filter(r => {
-    if (!r || !Array.isArray(r.provinces) || !r.provinces.length) return false;
-    const n = national.get(r.report_no);
-    const count = v => Number.isInteger(v) && v >= 0;
-    if (!n || n.reporting_date !== r.reporting_date || n.publication_date !== r.publication_date
-        || n.source !== r.source || !count(r.new_confirmed)) return false;
-    const keyed = new Set();
-    const sums = { confirmed: 0, deaths: 0, new_confirmed: 0 };
-    for (const row of r.provinces) {
-      if (!row || typeof row.province !== 'string') return false;
-      const key = publicProvinceKey(row.province);
-      if (!key || keyed.has(key) || !Object.keys(sums).every(k => count(row[k]))
-          || Math.max(row.deaths, row.new_confirmed) > row.confirmed) return false;
-      keyed.add(key);
-      for (const k of Object.keys(sums)) sums[k] += row[k];
-    }
-    return sums.confirmed === Number(n.drc_confirmed_cases)
-      && sums.deaths === Number(n.drc_confirmed_deaths) && sums.new_confirmed === r.new_confirmed;
-  }).sort((a, b) => a.reporting_date.localeCompare(b.reporting_date));
-}
-
-function renderProvinceTable(report) {
-  const el = document.getElementById('publicProvinceTable');
-  if (!el) return;
-  el.hidden = mapMode !== 'province';
-  if (el.hidden) return;
-  if (!report) {
-    el.innerHTML = `<summary>${textByLang('州別集計なし','Province data unavailable')}</summary>`;
-    return;
-  }
-  const columns = [
-    textByLang('州','Province'), textByLang('累積確定例','Confirmed'),
-    textByLang('累積死亡','Deaths'), textByLang('24時間新規報告','New in 24h')
-  ];
-  const rows = report.provinces.slice().sort((a,b)=>b.confirmed-a.confirmed);
-  el.innerHTML =
-    `<summary>${textByLang('州別集計','Province totals')} · ${escapeHtml(report.report_no)} (${rows.length})</summary>
-    <div style="overflow-x:auto"><table><thead><tr>${columns.map(c=>`<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>
-    ${rows.map(r=>`<tr><th scope="row">${escapeHtml(r.province)}</th><td>${fmt.format(r.confirmed)}</td><td>${fmt.format(r.deaths)}</td><td>${fmt.format(r.new_confirmed)}</td></tr>`).join('')}
-    </tbody></table></div>`;
-}
-
-function updateProvinceMap() {
-  if (choroLegend) { map.removeControl(choroLegend); choroLegend = null; }
-  layerGroup.clearLayers();
-  document.getElementById('populationNotice').style.display = 'none';
-  setTextById('mapTitle', textByLang('州別の累積確定例', 'Cumulative confirmed cases by province'));
-  setTextById('mapDescription', textByLang('最新の検証済みSitRep。州を選ぶと確定例・死亡・24時間新規報告を表示します。', 'Latest verified SitRep. Select a province for confirmed cases, deaths and 24-hour notifications.'));
-  setTextById('rankingTitle', textByLang('州別の累積確定例・死亡', 'Cumulative confirmed cases and deaths by province'));
-  setTextById('rankingDescription', textByLang('SitRep表1の全掲載州。未掲載州はゼロとして扱いません。', 'All provinces in SitRep Table 1. Omitted provinces are not treated as zero.'));
-  const report = validProvinceReports().at(-1);
-  if (!report || !Array.isArray(healthZoneBoundaries?.features)) return;
-  const rows = new Map(report.provinces.map(p => [publicProvinceKey(p.province), p]));
-  // Legacy polygons supply geometry only; one group and one case count per province.
-  const groups = new Map();
-  for (const f of healthZoneBoundaries.features) {
-    const key = publicProvinceKey(featureProvince(f));
-    if (!key) continue;
-    if (!groups.has(key)) groups.set(key, []);
-    const { type, coordinates } = f.geometry || {};
-    if (type === 'Polygon') groups.get(key).push(coordinates);
-    if (type === 'MultiPolygon') groups.get(key).push(...coordinates);
-  }
-  const max = Math.max(1, ...report.provinces.map(p => p.confirmed));
-  for (const [key, polygons] of groups) {
-    if (!polygons.length) continue;
-    const row = rows.get(key);
-    const geo = { type: 'Feature', properties: {}, geometry: { type:'MultiPolygon', coordinates:polygons } };
-    const layer = L.geoJSON(geo, { style: () => ({
-      stroke: false, fillColor: row ? '#b42318' : '#98a2b3',
-      fillOpacity: row ? 0.18 + 0.65 * Math.sqrt(row.confirmed / max) : 0.14,
-      interactive: Boolean(row)
-    }) });
-    if (row) layer.bindPopup(`<strong>${escapeHtml(row.province)}</strong><br>${escapeHtml(report.report_no)} (${escapeHtml(report.reporting_date)})<br>${textByLang('確定例','Confirmed')}: ${fmt.format(row.confirmed)}<br>${textByLang('死亡','Deaths')}: ${fmt.format(row.deaths)}<br>${textByLang('24時間新規報告','New in 24 hours')}: ${fmt.format(row.new_confirmed)}`);
-    layer.addTo(layerGroup);
-  }
-}
-
-function renderProvinceChart(id) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  const r = validProvinceReports().at(-1);
-  const rows = (r?.provinces || []).slice().sort((a, b) => a.confirmed - b.confirmed);
-  const series = (key, name, color) => ({
-    type:'bar', orientation:'h', name, marker:{color}, x:rows.map(p => p[key]), y:rows.map(p => p.province),
-    hovertemplate:'%{y}: %{x:,}<extra>%{fullData.name}</extra>'
-  });
-  Plotly.react(el, r ? [series('confirmed', textByLang('確定例','Confirmed'), '#b42318'),
-    series('deaths', textByLang('死亡','Deaths'), '#475467')] : [], {
-    barmode:'group', margin:{l:120,r:20,t:22,b:38}, yaxis:{automargin:true},
-    paper_bgcolor:'transparent', plot_bgcolor:'transparent',
-    annotations:r ? [] : [{text:textByLang('州別データなし','Province data unavailable'),xref:'paper',yref:'paper',x:.5,y:.5,showarrow:false}]
-  }, {responsive:true,displayModeBar:false});
-}
-
-function nationalReportingBaseline(reports, national) {
-  const rows = reports.slice(-7);
-  if (!national || rows.length !== 7 || rows.at(-1).report_no !== national.report_no
-      || rows.at(-1).reporting_date !== national.reporting_date
-      || rows.some((r, i) => !Number.isInteger(r.new_confirmed)
-        || (i > 0 && (daysBetweenIso(rows[i-1].reporting_date, r.reporting_date) !== 1
-          || Number(r.report_no.slice(1)) !== Number(rows[i-1].report_no.slice(1)) + 1)))) return null;
-  const total = rows.reduce((sum, row) => sum + row.new_confirmed, 0);
-  const dates = Array.from({length:7}, (_, i) => addDaysIso(national.reporting_date, i+1));
-  return {rows, total, dates};
-}
-
-function renderNationalBaseline(el) {
-  setTextById('forecastTitle', textByLang('全国の短期予測（横ばいシナリオ）', 'National short-term projection (constant-rate scenario)'));
-  setTextById('forecastDesc', textByLang('公式の24時間新規報告数が、直近7日間と同じ平均で続くと仮定した参考値です。終息時期や実際の感染数は予測しません。', 'Illustrative scenario: official 24-hour notifications continue at their last 7-day average. It does not forecast actual infections or the end of the outbreak.'));
-  const national = latestNationalSummary();
-  const test = nationalReportingBaseline(validProvinceReports(), national);
-  if (!test) {
-    Plotly.react(el, [], {margin:{l:40,r:20,t:15,b:35}, annotations:[{xref:'paper',yref:'paper',x:.5,y:.5,showarrow:false,
-      text:textByLang('予測保留：連続7号の公式24時間値が未確認','Projection withheld: 7 consecutive official 24-hour counts required')}]}, {responsive:true,displayModeBar:false});
-    setTextById('forecastStats', '');
-    return;
-  }
-  Plotly.react(el, [
-    {type:'bar',name:textByLang('公式報告値','Reported'),x:test.rows.map(r=>r.reporting_date),y:test.rows.map(r=>r.new_confirmed),marker:{color:'#475467'}},
-    {type:'scatter',mode:'lines+markers',name:textByLang('横ばいシナリオ','Constant-rate scenario'),x:test.dates,y:test.dates.map(()=>test.total/7),
-      line:{color:'#b42318',dash:'dash'},hovertemplate:'%{x}: %{y:.1f}<extra></extra>'}
-  ], {margin:{l:45,r:14,t:20,b:65}, legend:{orientation:'h'}, yaxis:{rangemode:'tozero'}, paper_bgcolor:'transparent',plot_bgcolor:'transparent'},
-  {responsive:true,displayModeBar:false});
-  setTextById('forecastStats', textByLang(
-    `基準：${national.report_no}（${national.reporting_date}）。次の7日間で約${fmt.format(test.total)}例を報告する横ばいシナリオ。予測区間ではありません。`,
-    `As of ${national.report_no} (${national.reporting_date}). About ${fmt.format(test.total)} reports over the next 7 days at the same rate. No prediction interval.`));
-}
-
 function updateMap(destRows) {
   if (choroLegend) { map.removeControl(choroLegend); choroLegend = null; }
   layerGroup.clearLayers();
@@ -3111,7 +2965,6 @@ function fitMapToData() {
 }
 
 function updateBarChart(destRows) {
-  if (mapMode === 'province') return renderProvinceChart('barChart');
   const f = currentFilters();
 
   if (mapMode === 'cases') {
@@ -3242,7 +3095,6 @@ function updateBarChart(destRows) {
 function updateTrendChart() {
   const el = document.getElementById('trendChart');
   if (!el) return;
-  if (mapMode === 'province') return renderProvinceChart('trendChart');
   const f = currentFilters();
 
 
@@ -3575,7 +3427,6 @@ function updateFinalSizeProjectionChart() {
   const scenario = document.getElementById('finalSizeScenarioSelect')?.value || 'branching';
   const summaryEl = document.getElementById('finalSizeSummary');
   const statsEl = document.getElementById('finalSizeStats');
-  setTextById('finalSizeTitle', textByLang('最終サイズ・終息時期推定（過去データ）','Final size and end-date estimates (archive)'));
   const emptyPlot = (message) => Plotly.newPlot(el, [], {
     margin:{l:62,r:24,t:24,b:60},
     annotations:[{text:message,x:.5,y:.5,xref:'paper',yref:'paper',showarrow:false,font:{size:13,color:'#667085'}}],
@@ -4023,20 +3874,6 @@ function updateMlForecastChart(data, model) {
 function updateForecastChart() {
   const el = document.getElementById('forecastChart');
   if (!el) return;
-  const select = document.getElementById('forecastModelSelect');
-  const horizon = document.getElementById('forecastHorizonSelect');
-  const si = document.getElementById('forecastSiSelect');
-  if (mapMode === 'province') {
-    if (select) select.hidden = true;
-    if (horizon) horizon.hidden = true;
-    if (si) si.hidden = true;
-    return renderNationalBaseline(el);
-  }
-  if (select) select.hidden = false;
-  if (horizon) horizon.hidden = false;
-  if (si) si.hidden = false;
-  setTextById('forecastTitle', textByLang('短期予測（過去データ）', 'Short-term projection (archive)'));
-  setTextById('forecastDesc', uiText('forecastDesc'));
   const freshness = healthZoneFreshness();
   if (freshness.stale) {
     Plotly.newPlot(el, [], {
@@ -4053,23 +3890,29 @@ function updateForecastChart() {
       `Données nationales : ${freshness.nationalDate} ; SitRep détaillé : ${freshness.detailsDate}. Anciennes projections masquées.`);
     return;
   }
-  const chronosOption = document.querySelector('#forecastModelSelect option[value="chronos2"]');
-  if (chronosOption) {
-    chronosOption.disabled = !(shortMlForecastData?.models?.chronos2 && shortMlForecastData?.report_date === selectedCaseDate());
-    chronosOption.textContent = chronosOption.disabled ? 'Chronos-2（未検証・実行環境未設定）' : 'Chronos-2（実験的）';
-  }
-  const model = document.getElementById('forecastModelSelect')?.value || 'ensemble';
+  const select = document.getElementById('forecastModelSelect');
   const mlData = currentMlForecastSelection();
+  for (const option of Array.from(select?.options || [])) {
+    if (option.value !== 'branching') {
+      option.disabled = !mlData?.models?.[option.value]?.weeks?.length;
+    }
+  }
+  const model = select?.value || 'branching';
   if (model !== 'branching') {
-    if (!mlData || (model === 'chronos2' && !mlData.models.chronos2)) {
-      const select = document.getElementById('forecastModelSelect');
-      if (select) select.value='branching';
-    } else {
+    if (mlData?.models?.[model]?.weeks?.length) {
       updateMlForecastChart(mlData, model);
       return;
     }
+    if (select) select.value = 'branching';
   }
-  const fc = makeForecast(selectedCaseDate());
+  const basis = selectedCaseDate();
+  const explicit = sitrepNotifications.find(r => r.admin_level === 'national' && String(r.date) === basis);
+  if (!explicit && basis === latestNationalSummary()?.reporting_date) {
+    Plotly.newPlot(el, [], {annotations:[{text:textByLang('短期予測保留：最新日の日別報告値が未取得','Short-term projection withheld: latest daily count unavailable'), xref:'paper',yref:'paper',x:.5,y:.5,showarrow:false}]}, {responsive:true,displayModeBar:false});
+    setTextById('forecastStats', '');
+    return;
+  }
+  const fc = makeForecast(basis);
   if (!fc) {
     Plotly.newPlot('forecastChart', [], {
       margin: { l: 62, r: 24, t: 18, b: 58 },
@@ -4361,11 +4204,6 @@ function updateDashboard() {
     reportSliderLabel.textContent = `${displayDateLabel(selectedCaseDate())}${meta?.report_no ? ' / ' + meta.report_no : ''}`;
   }
   if (caseModeLabel) caseModeLabel.textContent = caseDisplayMode === 'recent' ? `Recent increase since ${displayDateLabel(comparisonCaseDate(selectedCaseDate()))}` : 'Cumulative cases';
-  const active = document.getElementById('activeLayerLabel');
-  if (mapMode === 'province' && active) active.textContent = textByLang('州別実績', 'Province observations');
-  const reportControls = document.querySelector('.report-date-slider');
-  if (reportControls) reportControls.style.display = mapMode === 'province' ? 'none' : '';
-  renderProvinceTable(validProvinceReports().at(-1));
   const destRows = groupByDestination(selectedFlows());
   updateMapScenario(destRows);
   setEpiKpis();
@@ -4379,8 +4217,7 @@ function updateDashboard() {
   updateCfrTrendChart();
   updateResponseTimelineChart();
   updateRwiScatterChart();
-  if (mapMode === 'province') updateProvinceMap();
-  else if (mapMode === 'cases') updateCasesMap();
+  if (mapMode === 'cases') updateCasesMap();
   else if (mapMode === 'risk') updateRiskMap();
   else if (mapMode === 'weighted') updateWeightedRiskMap(false);
   else if (mapMode === 'contact') updateContactAdjustedRiskMap();
@@ -4435,10 +4272,7 @@ async function main() {
     loadJsonOptional(files.trueInfectionEstimate), loadCsvOptional(files.healthZoneActivity), loadCsvOptional(files.rtEstimates),
     loadCsvOptional(files.cfrEstimates), loadJsonOptional(files.shortMlForecast), loadJsonOptional(files.internationalCases)
   ]);
-  const province = loadJsonOptional(files.publicProvinces).then(rows => {
-    publicProvinceReports = Array.isArray(rows) ? rows : [];
-  });
-  const [rows] = await Promise.all([inputs, national, countries, province]);
+  const [rows] = await Promise.all([inputs, national, countries]);
   [origins, destinations, flows, scenarios, population, healthZoneBoundaries, ugandaProfile,
     cases, airAdjustment, contactFollowup, ugandaFmpFlows, ugandaDistrictFlows, healthZoneRwi,
     responseIndicators, ugandaEvdSummary, ugandaEvdDailyCases, ugandaEvdHistory, finalSizeProjectionData,
