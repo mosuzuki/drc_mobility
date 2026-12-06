@@ -287,8 +287,7 @@ def append_response(tracker):
 def national_rows():
     return sorted(read_csv("public_report_summary.csv"), key=lambda r: r["reporting_date"])
 
-def write_rt_cfr():
-    rows = national_rows()
+def calculate_rt_cfr(rows):
     increments = []
     rt_rows, cfr_rows = [], []
     prev_cases = 0
@@ -330,6 +329,10 @@ def write_rt_cfr():
             "ci_method": "wilson_95_ci_conditional_on_fixed_delay_distribution",
             "method": "report_to_death_delay_adjusted_cfr_logistic_cdf",
         })
+    return rt_rows, cfr_rows
+
+def write_rt_cfr():
+    rt_rows, cfr_rows = calculate_rt_cfr(national_rows())
     write_csv("rt_estimates.csv", rt_rows, list(rt_rows[0]))
     write_csv("cfr_estimates.csv", cfr_rows, list(cfr_rows[0]))
 
