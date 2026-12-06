@@ -1,0 +1,415 @@
+[
+  {
+    "report_no": "N198",
+    "reporting_date": "2026-11-28",
+    "publication_date": "2026-11-29",
+    "drc_confirmed_cases": "12318",
+    "drc_confirmed_deaths": "6056",
+    "source": "INSP SitRep_N198_28-11-2026_corrige_VF-2.pdf",
+    "new_confirmed": 64,
+    "provinces": [
+      {
+        "province": "Ituri",
+        "new_confirmed": 30,
+        "confirmed": 8249,
+        "deaths": 3895
+      },
+      {
+        "province": "Nord-Kivu",
+        "new_confirmed": 26,
+        "confirmed": 3340,
+        "deaths": 1874
+      },
+      {
+        "province": "Haut-Uélé",
+        "new_confirmed": 7,
+        "confirmed": 583,
+        "deaths": 245
+      },
+      {
+        "province": "Tshopo",
+        "new_confirmed": 1,
+        "confirmed": 118,
+        "deaths": 35
+      },
+      {
+        "province": "Sud-Kivu",
+        "new_confirmed": 0,
+        "confirmed": 3,
+        "deaths": 1
+      },
+      {
+        "province": "Bas-Uélé",
+        "new_confirmed": 0,
+        "confirmed": 13,
+        "deaths": 4
+      },
+      {
+        "province": "Sud Ubangi",
+        "new_confirmed": 0,
+        "confirmed": 2,
+        "deaths": 1
+      },
+      {
+        "province": "Nord Ubangi",
+        "new_confirmed": 0,
+        "confirmed": 10,
+        "deaths": 1
+      }
+    ]
+  },
+  {
+    "report_no": "N199",
+    "reporting_date": "2026-11-29",
+    "publication_date": "2026-11-30",
+    "drc_confirmed_cases": "12366",
+    "drc_confirmed_deaths": "6082",
+    "source": "INSP SitRep_N199_29-11-2026_corrige_VF.pdf",
+    "new_confirmed": 48,
+    "provinces": [
+      {
+        "province": "Ituri",
+        "new_confirmed": 16,
+        "confirmed": 8265,
+        "deaths": 3904
+      },
+      {
+        "province": "Nord-Kivu",
+        "new_confirmed": 31,
+        "confirmed": 3371,
+        "deaths": 1891
+      },
+      {
+        "province": "Haut-Uélé",
+        "new_confirmed": 0,
+        "confirmed": 583,
+        "deaths": 245
+      },
+      {
+        "province": "Tshopo",
+        "new_confirmed": 1,
+        "confirmed": 119,
+        "deaths": 35
+      },
+      {
+        "province": "Sud-Kivu",
+        "new_confirmed": 0,
+        "confirmed": 3,
+        "deaths": 1
+      },
+      {
+        "province": "Bas-Uélé",
+        "new_confirmed": 0,
+        "confirmed": 13,
+        "deaths": 4
+      },
+      {
+        "province": "Sud Ubangi",
+        "new_confirmed": 0,
+        "confirmed": 2,
+        "deaths": 1
+      },
+      {
+        "province": "Nord Ubangi",
+        "new_confirmed": 0,
+        "confirmed": 10,
+        "deaths": 1
+      }
+    ]
+  },
+  {
+    "report_no": "N200",
+    "reporting_date": "2026-11-30",
+    "publication_date": "2026-12-01",
+    "drc_confirmed_cases": "12426",
+    "drc_confirmed_deaths": "6122",
+    "source": "INSP SitRep_N200_30-11-2026_corrige_VF.pdf",
+    "new_confirmed": 60,
+    "provinces": [
+      {
+        "province": "Ituri",
+        "new_confirmed": 28,
+        "confirmed": 8293,
+        "deaths": 3919
+      },
+      {
+        "province": "Nord-Kivu",
+        "new_confirmed": 30,
+        "confirmed": 3401,
+        "deaths": 1914
+      },
+      {
+        "province": "Haut-Uélé",
+        "new_confirmed": 2,
+        "confirmed": 585,
+        "deaths": 245
+      },
+      {
+        "province": "Tshopo",
+        "new_confirmed": 0,
+        "confirmed": 119,
+        "deaths": 37
+      },
+      {
+        "province": "Sud-Kivu",
+        "new_confirmed": 0,
+        "confirmed": 3,
+        "deaths": 1
+      },
+      {
+        "province": "Bas-Uélé",
+        "new_confirmed": 0,
+        "confirmed": 13,
+        "deaths": 4
+      },
+      {
+        "province": "Sud Ubangi",
+        "new_confirmed": 0,
+        "confirmed": 2,
+        "deaths": 1
+      },
+      {
+        "province": "Nord Ubangi",
+        "new_confirmed": 0,
+        "confirmed": 10,
+        "deaths": 1
+      }
+    ]
+  },
+  {
+    "report_no": "N201",
+    "reporting_date": "2026-12-01",
+    "publication_date": "2026-12-02",
+    "drc_confirmed_cases": "12484",
+    "drc_confirmed_deaths": "6162",
+    "source": "INSP SitRep_N201_01-12-2026_PEC_corrigee_VF.pdf",
+    "new_confirmed": 58,
+    "provinces": [
+      {
+        "province": "Ituri",
+        "new_confirmed": 27,
+        "confirmed": 8320,
+        "deaths": 3932
+      },
+      {
+        "province": "Nord-Kivu",
+        "new_confirmed": 30,
+        "confirmed": 3431,
+        "deaths": 1941
+      },
+      {
+        "province": "Haut-Uélé",
+        "new_confirmed": 1,
+        "confirmed": 586,
+        "deaths": 245
+      },
+      {
+        "province": "Tshopo",
+        "new_confirmed": 0,
+        "confirmed": 119,
+        "deaths": 37
+      },
+      {
+        "province": "Sud-Kivu",
+        "new_confirmed": 0,
+        "confirmed": 3,
+        "deaths": 1
+      },
+      {
+        "province": "Bas-Uélé",
+        "new_confirmed": 0,
+        "confirmed": 13,
+        "deaths": 4
+      },
+      {
+        "province": "Sud Ubangi",
+        "new_confirmed": 0,
+        "confirmed": 2,
+        "deaths": 1
+      },
+      {
+        "province": "Nord Ubangi",
+        "new_confirmed": 0,
+        "confirmed": 10,
+        "deaths": 1
+      }
+    ]
+  },
+  {
+    "report_no": "N202",
+    "reporting_date": "2026-12-02",
+    "publication_date": "2026-12-03",
+    "drc_confirmed_cases": "12550",
+    "drc_confirmed_deaths": "6209",
+    "source": "INSP SitRep_N202_02-12-2026_corrige_sources-1.pdf",
+    "new_confirmed": 66,
+    "provinces": [
+      {
+        "province": "Ituri",
+        "new_confirmed": 21,
+        "confirmed": 8341,
+        "deaths": 3946
+      },
+      {
+        "province": "Nord-Kivu",
+        "new_confirmed": 42,
+        "confirmed": 3473,
+        "deaths": 1972
+      },
+      {
+        "province": "Haut-Uélé",
+        "new_confirmed": 3,
+        "confirmed": 589,
+        "deaths": 246
+      },
+      {
+        "province": "Tshopo",
+        "new_confirmed": 0,
+        "confirmed": 119,
+        "deaths": 38
+      },
+      {
+        "province": "Sud-Kivu",
+        "new_confirmed": 0,
+        "confirmed": 3,
+        "deaths": 1
+      },
+      {
+        "province": "Bas-Uélé",
+        "new_confirmed": 0,
+        "confirmed": 13,
+        "deaths": 4
+      },
+      {
+        "province": "Sud Ubangi",
+        "new_confirmed": 0,
+        "confirmed": 2,
+        "deaths": 1
+      },
+      {
+        "province": "Nord Ubangi",
+        "new_confirmed": 0,
+        "confirmed": 10,
+        "deaths": 1
+      }
+    ]
+  },
+  {
+    "report_no": "N203",
+    "reporting_date": "2026-12-03",
+    "publication_date": "2026-12-04",
+    "drc_confirmed_cases": "12617",
+    "drc_confirmed_deaths": "6258",
+    "source": "INSP SitRep_N203_03-12-2026_corrige.pdf",
+    "new_confirmed": 67,
+    "provinces": [
+      {
+        "province": "Ituri",
+        "new_confirmed": 21,
+        "confirmed": 8362,
+        "deaths": 3963
+      },
+      {
+        "province": "Nord-Kivu",
+        "new_confirmed": 45,
+        "confirmed": 3518,
+        "deaths": 2004
+      },
+      {
+        "province": "Haut-Uélé",
+        "new_confirmed": 1,
+        "confirmed": 590,
+        "deaths": 246
+      },
+      {
+        "province": "Tshopo",
+        "new_confirmed": 0,
+        "confirmed": 119,
+        "deaths": 38
+      },
+      {
+        "province": "Sud-Kivu",
+        "new_confirmed": 0,
+        "confirmed": 3,
+        "deaths": 1
+      },
+      {
+        "province": "Bas-Uélé",
+        "new_confirmed": 0,
+        "confirmed": 13,
+        "deaths": 4
+      },
+      {
+        "province": "Sud Ubangi",
+        "new_confirmed": 0,
+        "confirmed": 2,
+        "deaths": 1
+      },
+      {
+        "province": "Nord Ubangi",
+        "new_confirmed": 0,
+        "confirmed": 10,
+        "deaths": 1
+      }
+    ]
+  },
+  {
+    "report_no": "N204",
+    "reporting_date": "2026-12-04",
+    "publication_date": "2026-12-05",
+    "drc_confirmed_cases": "12668",
+    "drc_confirmed_deaths": "6289",
+    "source": "INSP SitRep_N204_04-12-2026_corrige_VF.pdf",
+    "new_confirmed": 51,
+    "provinces": [
+      {
+        "province": "Ituri",
+        "new_confirmed": 15,
+        "confirmed": 8377,
+        "deaths": 3974
+      },
+      {
+        "province": "Nord-Kivu",
+        "new_confirmed": 33,
+        "confirmed": 3551,
+        "deaths": 2022
+      },
+      {
+        "province": "Haut-Uélé",
+        "new_confirmed": 3,
+        "confirmed": 593,
+        "deaths": 248
+      },
+      {
+        "province": "Tshopo",
+        "new_confirmed": 0,
+        "confirmed": 119,
+        "deaths": 38
+      },
+      {
+        "province": "Sud-Kivu",
+        "new_confirmed": 0,
+        "confirmed": 3,
+        "deaths": 1
+      },
+      {
+        "province": "Bas-Uélé",
+        "new_confirmed": 0,
+        "confirmed": 13,
+        "deaths": 4
+      },
+      {
+        "province": "Sud Ubangi",
+        "new_confirmed": 0,
+        "confirmed": 2,
+        "deaths": 1
+      },
+      {
+        "province": "Nord Ubangi",
+        "new_confirmed": 0,
+        "confirmed": 10,
+        "deaths": 1
+      }
+    ]
+  }
+]
