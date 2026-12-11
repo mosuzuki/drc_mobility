@@ -8,6 +8,27 @@
   <link rel="preconnect" href="https://cdn.plot.ly" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="assets/style.css?v=20261203-clean" />
+  <style id="riskBriefStyles">
+#riskBrief { margin-bottom: 20px; }
+#riskBriefDisclaimer { padding: 10px 13px; margin: 8px 0 12px; color: #73410c; background: #fff8e8; border-left: 4px solid #c38227; border-radius: 6px; font-size: .87rem; line-height: 1.55; }
+#riskBriefDisclaimer strong { display: block; }
+#riskBrief h3 { margin: 14px 0 7px; }
+#riskBrief h4 { margin: 0 0 7px; font-size: 1rem; }
+#riskBriefBody p, #riskBriefBody li { font-size: .88rem; line-height: 1.55; }
+#riskBriefBody p { margin: 5px 0; }
+#riskBriefBody ul { margin: 0; padding-left: 1.25em; }
+#riskBriefBody .risk-meta { font-size: .78rem; color: #475467; }
+#riskBriefBody .risk-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+#riskBriefBody .risk-cell { border: 1px solid #d8e1ea; border-radius: 10px; padding: 11px; min-width: 0; }
+#riskBriefBody .risk-cell + .risk-cell { margin: 0; }
+#riskBriefBody .risk-badge { display: inline-block; padding: 2px 7px; border-radius: 6px; color: #17354f; background: #e9f1f8; font-weight: 700; }
+#riskBriefBody .risk-badge[data-level="high"], #riskBriefBody .risk-badge[data-level="very_high"] { color: #84251b; background: #fcebe8; }
+#riskBriefBody .risk-badge[data-level="hold"] { color: #475467; background: #edf0f4; }
+#riskBriefBody details { margin-top: 9px; font-size: .83rem; }
+#riskBriefBody summary { cursor: pointer; color: #1f5d8c; }
+#riskBriefBody a { color: #1f5d8c; overflow-wrap: anywhere; }
+@media(max-width: 700px) { #riskBriefBody .risk-grid { grid-template-columns: 1fr; } }
+  </style>
 </head>
 <body>
   <header class="topbar">
@@ -29,6 +50,12 @@
   </header>
 
   <main>
+    <section id="riskBrief" class="panel" aria-labelledby="riskBriefTitle">
+      <h2 id="riskBriefTitle">流行動向とリスク評価</h2>
+      <p id="riskBriefDisclaimer"><strong>生成AIによる暫定評価（専門家未確認）</strong>
+        <span>このパネルの要約とリスク評価は、公表資料をもとに生成AIが自動生成したものです。WHOや各国当局の公式見解ではありません。公衆衛生上の判断や対策に用いる前に、原資料と併せて専門家による確認が必要です。</span></p>
+      <div id="riskBriefBody" aria-live="polite">評価データを確認しています。</div>
+    </section>
 
     <section class="kpi-grid epi-kpi-grid">
       <article class="kpi-card"><span id="kpiTotalLabel">DRC confirmed cases</span><strong id="kpiTotal">…</strong><small id="kpiTotalMeta">読み込み中</small></article>
@@ -330,5 +357,233 @@
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
   <script src="assets/app.js?v=n204-health-zones"></script>
+  <script id="riskBriefData" type="application/json">
+{
+  "schema": 1,
+  "assessed_on": "2026-12-11",
+  "drc_basis": "N209",
+  "drc_source": "https://insp.cd/sitrep-n209-mve-bdbv-09-12-2026/",
+  "international": {
+    "checked_on": "2026-12-11",
+    "previous_label": {"ja": "ダッシュボードの前回確認（12/3）", "en": "Previous dashboard source check (3 Dec)"},
+    "source": "https://www.who.int/emergencies/alert-and-response",
+    "status": "verified_source",
+    "countries": [
+      {"id": "UGA", "name": {"ja": "ウガンダ", "en": "Uganda"}, "as_of": "2026-07-21", "previous": 20, "current": 20},
+      {"id": "FRA", "name": {"ja": "フランス", "en": "France"}, "as_of": "2026-07-06", "previous": 1, "current": 1},
+      {"id": "KEN", "name": {"ja": "ケニア", "en": "Kenya"}, "as_of": "2026-12-09", "previous": 9, "current": 9},
+      {"id": "NGA", "name": {"ja": "ナイジェリア", "en": "Nigeria"}, "as_of": "2026-12-07", "previous": 1, "current": 1}
+    ]
+  },
+  "who": {
+    "assessed_on": "2026-11-17",
+    "published_on": "2026-12-04",
+    "source": "https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON632",
+    "text": {
+      "ja": "DRCは「非常に高い」。国外は症例報告の有無、地域間のつながりと対応能力に応じて「高い」または「低い」。",
+      "en": "Very high in the DRC. Outside the DRC, WHO classified countries as high or low depending on reported cases, connectivity and response capacity."
+    }
+  },
+  "assessments": {
+    "domestic": {
+      "likelihood": 2, "impact": 3, "confidence": "medium", "previous_level": null,
+      "reason": {
+        "ja": "直近7日で487例が報告され、Rtの区間は1をまたぐ。WHOが報告した国内伝播の継続と、接触者追跡の未完了を考慮。",
+        "en": "There were 487 notifications in the latest 7 days, and the Rt interval spans 1. WHO documents continuing domestic transmission, and contact follow-up is incomplete."
+      },
+      "review": {"ja": "週報告数の持続的な変化、または新しい地域での伝播確認。", "en": "Sustained changes in weekly reports or confirmation of transmission in another area."}
+    },
+    "import_neighbours": {
+      "likelihood": 2, "impact": 3, "confidence": "medium", "previous_level": null,
+      "reason": {"ja": "DRCで伝播が続き、WHOは追加の国外輸入例があり得るとしている。", "en": "Transmission continues in the DRC, and WHO considers further exportations possible."}
+    },
+    "import_other": {
+      "likelihood": 1, "impact": 3, "confidence": "low", "previous_level": null,
+      "reason": {"ja": "過去に輸入例はあるが、新たな確定例は今回照合した公表資料では確認されず、地域差が大きい。", "en": "Previous importations are documented, but no new confirmed cases were identified in the compared public releases; risk varies by setting."}
+    },
+    "onward": {
+      "likelihood": null, "impact": 3, "confidence": "low", "previous_level": null,
+      "reason": {"ja": "WHOの12/4公表ではDRC国外の持続伝播を示す証拠なし。輸入後の検知と対応に国差があり、国外一律の判定は保留。", "en": "WHO's 4 Dec publication found no evidence of sustained transmission outside the DRC. Detection and response vary, so a single risk grade for onward transmission is withheld."},
+      "review": {"ja": "新規国、二次感染、または持続伝播の公的確認。", "en": "Official confirmation of a newly affected country, secondary cases or sustained transmission."}
+    }
+  }
+}
+  </script>
+  <script id="riskBriefApp">
+(() => {
+  'use strict';
+  const body = document.getElementById('riskBriefBody');
+  if (!body) return;
+  const matrix = [['low','low','medium'],['low','medium','high'],['medium','high','very_high']];
+  const status = { low:['低','Low'], medium:['中','Moderate'], high:['高','High'], very_high:['非常に高い','Very high'], hold:['評価保留','Not assessed'] };
+  const confidence = { low:['低','Low'], medium:['中','Moderate'], high:['高','High'] };
+  const labels = {
+    domestic:['DRC国内での拡大','Spread within the DRC'],
+    import_neighbours:['隣接国への輸入例','Importation into neighbouring countries'],
+    import_other:['その他の国への輸入例','Importation elsewhere'],
+    onward:['輸入後の持続的な現地伝播','Sustained local transmission after importation']
+  };
+  const files = ['public_report_summary','sitrep_daily_notifications','rt_estimates','cases_by_hz','response_indicators'];
+  let snapshot = null, csv = {};
+  const cell = (x) => x === '' || x == null || !Number.isFinite(Number(x)) ? null : Number(x);
+  const delta = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toLocaleString('en-US');
+  const fmt = n => n.toLocaleString('en-US');
+  const dstr = (d, ago) => new Date(Date.parse(d + 'T00:00:00Z') - ago * 86400000).toISOString().slice(0,10);
+  function el(parent, tag, txt='', cls) {
+    const node = document.createElement(tag);
+    node.textContent = txt;
+    if (cls) node.className = cls;
+    parent.append(node);
+    return node;
+  }
+  function link(parent, label, url) {
+    let dest;
+    try { dest = new URL(url); } catch { return; }
+    if (dest.protocol !== 'https:' || dest.username || dest.password) return;
+    el(parent, 'a', label).href = dest.href;
+  }
+  async function request(path) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 7000);
+    try {
+      const res = await fetch(path, {signal:controller.signal, cache:'default'});
+      if (!res.ok) throw Error(String(res.status));
+      return await res.text();
+    } finally { clearTimeout(timeout); }
+  }
+  function validateSnapshot(x) {
+    const iso = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+    return x?.schema === 1 && iso(x.assessed_on) && /^N\d+$/.test(x.drc_basis) &&
+      iso(x.international?.checked_on) && Array.isArray(x.international.countries) &&
+      Object.keys(labels).every(k => x.assessments?.[k]?.reason?.ja && x.assessments[k].reason.en) && x.who?.text;
+  }
+  function observations() {
+    const reports = (csv.public_report_summary || []).filter(r => /^N\d+$/.test(r.report_no) && /^\d{4}-\d{2}-\d{2}$/.test(r.reporting_date)).sort((a,b) => a.reporting_date.localeCompare(b.reporting_date));
+    const last=reports.at(-1), prev=reports.at(-2);
+    if (!last) return {};
+    const day = last.reporting_date;
+    const n=(csv.sitrep_daily_notifications||[]).filter(x => x.admin_level==='national');
+    const get=(d) => {
+      const match=n.filter(r=>r.date===d);
+      return match.length===1?cell(match[0].new_confirmed_cases):null;
+    };
+    const sum=(start) => {
+      const days=Array.from({length:7},(_,i)=>get(dstr(day,start+i)));
+      return days.every(v=>v!==null&&v>=0)?days.reduce((a,b)=>a+b,0):null;
+    };
+    const expected = (csv.cases_by_hz||[]).filter(x=>x.date===day && x.zone_id && cell(x.confirmed_cases)>0);
+    const before = new Set((csv.cases_by_hz||[]).filter(x=>x.date<day && x.zone_id && cell(x.confirmed_cases)>0).map(x=>x.zone_id));
+    const hasPrior = prev && (csv.cases_by_hz||[]).some(x=>x.date===prev.reporting_date && x.zone_id);
+    const firstZones = expected.length && hasPrior ? expected.filter(x=>!before.has(x.zone_id)).length : null;
+    const reportsToday = (csv.sitrep_daily_notifications||[]).filter(x=>x.date===day && x.admin_level==='health_zone');
+    const zonesWithCases = reportsToday.some(x=>cell(x.new_confirmed_cases)>0) ? reportsToday.filter(x=>cell(x.new_confirmed_cases)>0).length : null;
+    const rt=(csv.rt_estimates||[]).find(x=>x.date===day && x.report_no===last.report_no && x.observed_sitrep==='1');
+    const follow=(csv.response_indicators||[]).find(x=>x.reporting_date===day && x.report_no===last.report_no && x.admin_level==='national');
+    return {last,prev,n:get(day),w:sum(0),b:sum(7),rt,firstZones,zonesWithCases,follow:cell(follow?.contact_followup_rate)};
+  }
+
+  function render() {
+    const en=document.documentElement.lang==='en', ix=Number(en), t=(ja,eng)=>en?eng:ja, tr=x=>x?.[en?'en':'ja']||'';
+    const title=document.getElementById('riskBriefTitle'), warning=document.getElementById('riskBriefDisclaimer');
+    title.textContent=t('流行動向とリスク評価','Outbreak trends and risk assessment');
+    warning.querySelector('strong').textContent=t('生成AIによる暫定評価（専門家未確認）','AI-generated provisional assessment (not expert-reviewed)');
+    warning.querySelector('span').textContent=t('このパネルの要約とリスク評価は、公表資料をもとに生成AIが自動生成したものです。WHOや各国当局の公式見解ではありません。公衆衛生上の判断や対策に用いる前に、原資料と併せて専門家による確認が必要です。','The summary and risk assessment were automatically generated by AI using public sources. They do not represent official views of WHO or national authorities. An expert must check them against the original sources before use in public health decisions or response.');
+    body.replaceChildren();
+    const o=observations(), last=o.last, prev=o.prev, day=last?.reporting_date;
+    const basis = last ? last.report_no+' · '+day : t('未確認','Not verified');
+    const baseline = prev ? prev.report_no+' · '+prev.reporting_date : t('未確認','Not verified');
+    el(body,'p',t('DRCデータ基準：','DRC data: ')+basis+t(' ／ 前回の比較基準：',' / Previous report: ')+baseline+t(' ／ 評価日：',' / Assessment date: ')+(snapshot?.assessed_on||'–'),'risk-meta');
+    el(body,'h3',t('1｜最新の動向','1 | Latest developments'));
+    const list=el(body,'ul');
+    if (last) {
+      const numbers = [['drc_confirmed_cases','確定例','confirmed cases'],['drc_confirmed_deaths','死亡','deaths']].map(([key,ja,eng])=>{
+        const cur=cell(last[key]), old=cell(prev?.[key]);
+        if (cur===null) return '';
+        return t(ja+' ',eng+' ')+fmt(cur)+(old===null?'':' ('+delta(cur-old)+t('、累計差分',', cumulative change')+')');
+      }).filter(Boolean).join(t('、','; '));
+      const rt=cell(o.rt?.rt_median), lo=cell(o.rt?.rt_low), hi=cell(o.rt?.rt_high);
+      const rtText=rt===null?t('Rtは未確認','Rt not verified'):'Rt '+rt.toFixed(2)+(lo===null||hi===null?'':' ('+lo.toFixed(2)+'–'+hi.toFixed(2)+')')+t('・報告確定例ベース',' from confirmed notifications');
+      el(list,'li','DRC: '+numbers+'。 '.replace('。',t('。','.'))+rtText+'。'.replace('。',t('。','.')));
+      const w=o.w===null?t('直近7日集計は欠測のため保留','Latest 7-day total unavailable due to missing daily values'):
+        t('直近7日 '+fmt(o.w)+'例（明示24時間報告の合計）',fmt(o.w)+' reports in the latest 7 days (explicit 24-hour notifications)')+
+        (o.b===null?t('／前7日は欠測のため比較保留','; previous 7-day comparison unavailable') :t('／前7日 '+fmt(o.b)+'例',' vs '+fmt(o.b)+' in the preceding 7 days'));
+      const zones=o.zonesWithCases===null?'':t('。当日の新規報告 '+o.zonesWithCases+'保健区','. Reports from '+o.zonesWithCases+' health zones that day');
+      const first=o.firstZones===null?'':t('。初めて累計に計上された保健区 '+o.firstZones,'. Health zones recorded for the first time: '+o.firstZones);
+      const follow=o.follow===null?'':t('。接触者フォロー '+(100*o.follow).toFixed(1)+'%','. Contact follow-up '+(100*o.follow).toFixed(1)+'%');
+      el(list,'li',w+zones+first+follow+t('。','.'));
+    } else el(list,'li',t('DRCの動向は今回未確認。ほかの表示には影響しません。','DRC trends could not be checked; other dashboard sections are unaffected.'));
+    const intl=snapshot?.international;
+    if (intl && intl.status==='verified_source') {
+      const changes=intl.countries.filter(x=>Number.isInteger(x.current)&&(!Number.isInteger(x.previous)||x.current!==x.previous||x.event));
+      const internationalText=changes.length ? changes.map(x=>{
+        const label=tr(x.name)+' ('+x.as_of+')';
+        if (x.event) return label+': '+tr(x.event);
+        if(!Number.isInteger(x.previous)) return label+t('：確定'+x.current+'例（初回掲載。新規発生とは限らない）',': '+x.current+' confirmed (first listed, not necessarily newly detected)');
+        return label+': '+delta(x.current-x.previous)+t('例（累計差分）',' confirmed (cumulative change)');
+      }).join(t('、','; ')) : t('比較した公表資料では確定例の増加・新規国は確認されず。未報告例がないことを意味しません。','No increase or newly affected country identified in the compared releases. This does not exclude unreported cases.');
+      el(list,'li',t('DRC以外：','Outside the DRC: ')+internationalText+t(' 確認日：',' Checked: ')+intl.checked_on);
+    } else {
+      el(list,'li',t('DRC以外：比較可能な公表データは今回未確認。','Outside the DRC: comparable public reports not verified this time.'));
+    }
+    el(body,'h3',t('2｜総合リスク評価（評価日から4週間）','2 | Overall risk assessment (four weeks from assessment date)'));
+    const grid=el(body,'div','','risk-grid');
+    const today=new Date().toISOString().slice(0,10);
+    const stale=!last||snapshot?.drc_basis!==last.report_no||!snapshot?.assessed_on||snapshot.assessed_on<dstr(today,3);
+    if(stale) el(body,'p',snapshot ? t('今回の評価は未確認。以下は前回の検証済み評価です。','No current assessment verified; the last verified assessment appears below.') : t('評価を取得できなかったため、今回は保留します。','Assessment unavailable and withheld.'),'risk-meta');
+    for(const keys of [['domestic'],['import_neighbours','import_other','onward']]) {
+      const card=el(grid,'section','','risk-cell');
+      el(card,'h4',keys[0]==='domestic'?labels.domestic[ix]:t('DRCから国外への波及','Spread from the DRC to other countries'));
+      for(const key of keys){
+        const a=snapshot?.assessments[key], level=matrix[a?.likelihood-1]?.[a?.impact-1]||'hold';
+        const p=el(card,'p');
+        if(key!=='domestic') el(p,'strong',labels[key][ix]+': ');
+        el(p,'span',status[level][ix],'risk-badge').dataset.level=level;
+        const conf=confidence[a?.confidence]?.[ix]||'–';
+        const levels=['low','medium','high','very_high'];
+        const compared=levels.indexOf(a?.previous_level), now=levels.indexOf(level);
+        const trend = compared<0||now<0 ? t('比較なし','No comparison') : compared===now?t('不変','Stable'):compared<now?t('上昇','Higher'):t('低下','Lower');
+        p.append(t(' ／ 前回比：',' / Previous: ')+trend+t(' ／ 確信度：',' / Confidence: ')+conf);
+        if(a) {
+          el(card,'p',tr(a.reason));
+          if(a.review)el(card,'p',t('見直し：','Reassess if: ')+tr(a.review),'risk-meta');
+        }
+      }
+    }
+    if(snapshot?.who) {
+      const w=snapshot.who;
+      const p=el(body,'p',t('WHO公式評価（別枠）：','WHO official assessment (separate): ')+tr(w.text)+' ');
+      link(p,t('評価 '+w.assessed_on+'／公表 '+w.published_on,'Assessed '+w.assessed_on+' / published '+w.published_on),w.source);
+    }
+    const details=el(body,'details');
+    el(details,'summary',t('出典・判定方法','Sources and assessment method'));
+    const sources=el(details,'p');
+    link(sources,'INSP SitRep',snapshot?.drc_basis===last?.report_no ? snapshot?.drc_source : 'https://insp.cd/category/sitrep/');
+    if(intl) { sources.append(' · '); link(sources,t('WHO 国別集計','WHO country totals'),intl.source); }
+    sources.append(' · '); link(sources,t('WHO 迅速リスク評価の手引き','WHO rapid risk assessment manual'),'https://www.who.int/publications/i/item/9789240119383');
+    if(intl) el(details,'p',t('国外の比較基準：','International comparison: ')+tr(intl.previous_label)+t(' ／ 国別集計基準日：',' / Country data as of: ')+intl.countries.map(x=>tr(x.name)+' '+x.as_of).join(' · '));
+    el(details,'p',t('起こりやすさ（低／中／高）と影響（小／中／大）を別々に判定。組合せは順に、低→低・低・中／中→低・中・高／高→中・高・非常に高い。確信度は資料の新しさ・網羅性・一致度を別に評価。判定に必要な情報がなければ保留。','Likelihood (low/moderate/high) and impact (minor/moderate/major) are rated separately. Matrix rows: low → low/low/moderate; moderate → low/moderate/high; high → moderate/high/very high. Confidence separately reflects currency, completeness and agreement. Inadequate evidence results in no grade.'));
+  }
+  function safeRender() {
+    try { render(); }
+    catch { body.textContent=document.documentElement.lang==='en'?'This assessment is temporarily unavailable.':'リスク評価は今回未確認です。'; }
+  }
+  new MutationObserver(safeRender).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  safeRender();
+  try {
+    const x=JSON.parse(document.getElementById('riskBriefData').textContent);
+    if (validateSnapshot(x)) snapshot=x;
+  } catch {}
+  safeRender();
+  Promise.allSettled([
+    ...files.map(async name=>{
+      const key='data/'+name+'.csv';
+      const revision=typeof DATA_REVISIONS==='undefined'?null:DATA_REVISIONS[key];
+      const text=await request(key+(revision?'?v='+encodeURIComponent(revision):''));
+      const result=Papa.parse(text,{header:true,skipEmptyLines:true});
+      if(!result.errors.length) csv[name]=result.data;
+    })
+  ]).then(safeRender);
+})();
+  </script>
 </body>
 </html>
