@@ -365,14 +365,61 @@
   "drc_source": "https://insp.cd/sitrep-n209-mve-bdbv-09-12-2026/",
   "international": {
     "checked_on": "2026-12-11",
-    "previous_label": {"ja": "ダッシュボードの前回確認（12/3）", "en": "Previous dashboard source check (3 Dec)"},
+    "previous_label": {
+      "ja": "前回のパネル（12/11朝）",
+      "en": "Previous panel (11 Dec, JST morning)"
+    },
     "source": "https://www.who.int/emergencies/alert-and-response",
     "status": "verified_source",
     "countries": [
-      {"id": "UGA", "name": {"ja": "ウガンダ", "en": "Uganda"}, "as_of": "2026-07-21", "previous": 20, "current": 20},
-      {"id": "FRA", "name": {"ja": "フランス", "en": "France"}, "as_of": "2026-07-06", "previous": 1, "current": 1},
-      {"id": "KEN", "name": {"ja": "ケニア", "en": "Kenya"}, "as_of": "2026-12-09", "previous": 9, "current": 9},
-      {"id": "NGA", "name": {"ja": "ナイジェリア", "en": "Nigeria"}, "as_of": "2026-12-07", "previous": 1, "current": 1}
+      {
+        "id": "UGA",
+        "name": {
+          "ja": "ウガンダ",
+          "en": "Uganda"
+        },
+        "as_of": "2026-07-21",
+        "previous": 20,
+        "current": 20
+      },
+      {
+        "id": "FRA",
+        "name": {
+          "ja": "フランス",
+          "en": "France"
+        },
+        "as_of": "2026-07-06",
+        "previous": 1,
+        "current": 1
+      },
+      {
+        "id": "KEN",
+        "name": {
+          "ja": "ケニア",
+          "en": "Kenya"
+        },
+        "as_of": "2026-12-09",
+        "previous": 9,
+        "current": 9
+      },
+      {
+        "id": "NGA",
+        "name": {
+          "ja": "ナイジェリア",
+          "en": "Nigeria"
+        },
+        "as_of": "2026-12-07",
+        "previous": 1,
+        "current": 1,
+        "event": {
+          "ja": "政府が流行終息を宣言（WHOアフリカ地域事務局12/8公表）。確定は輸入1例のまま、二次感染は確認されず。比較した国外集計では他国の増加・新規国も未確認。",
+          "en": "The government declared the outbreak over (WHO Africa release, 8 Dec). One imported case in total; no secondary infection detected. The compared releases show no increase elsewhere or newly affected country."
+        },
+        "event_sources": [
+          "https://www.afro.who.int/countries/nigeria/news/nigeria-ends-ebola-outbreak-after-stopping-further-transmission",
+          "https://africacdc.org/news-item/nigeria-declared-ebola-free-a-victory-for-preparedness-and-continental-solidarity/"
+        ]
+      }
     ]
   },
   "who": {
@@ -386,25 +433,52 @@
   },
   "assessments": {
     "domestic": {
-      "likelihood": 2, "impact": 3, "confidence": "medium", "previous_level": null,
+      "likelihood": 2,
+      "impact": 3,
+      "confidence": "medium",
+      "previous_level": "high",
       "reason": {
         "ja": "直近7日で487例が報告され、Rtの区間は1をまたぐ。WHOが報告した国内伝播の継続と、接触者追跡の未完了を考慮。",
         "en": "There were 487 notifications in the latest 7 days, and the Rt interval spans 1. WHO documents continuing domestic transmission, and contact follow-up is incomplete."
       },
-      "review": {"ja": "週報告数の持続的な変化、または新しい地域での伝播確認。", "en": "Sustained changes in weekly reports or confirmation of transmission in another area."}
+      "review": {
+        "ja": "週報告数の持続的な変化、または新しい地域での伝播確認。",
+        "en": "Sustained changes in weekly reports or confirmation of transmission in another area."
+      }
     },
     "import_neighbours": {
-      "likelihood": 2, "impact": 3, "confidence": "medium", "previous_level": null,
-      "reason": {"ja": "DRCで伝播が続き、WHOは追加の国外輸入例があり得るとしている。", "en": "Transmission continues in the DRC, and WHO considers further exportations possible."}
+      "likelihood": 2,
+      "impact": 3,
+      "confidence": "medium",
+      "previous_level": "high",
+      "reason": {
+        "ja": "DRCで伝播が続き、WHOは追加の国外輸入例があり得るとしている。",
+        "en": "Transmission continues in the DRC, and WHO considers further exportations possible."
+      }
     },
     "import_other": {
-      "likelihood": 1, "impact": 3, "confidence": "low", "previous_level": null,
-      "reason": {"ja": "過去に輸入例はあるが、新たな確定例は今回照合した公表資料では確認されず、地域差が大きい。", "en": "Previous importations are documented, but no new confirmed cases were identified in the compared public releases; risk varies by setting."}
+      "likelihood": 1,
+      "impact": 3,
+      "confidence": "low",
+      "previous_level": "medium",
+      "reason": {
+        "ja": "過去に輸入例はあるが、新たな確定例は今回照合した公表資料では確認されず、地域差が大きい。",
+        "en": "Previous importations are documented, but no new confirmed cases were identified in the compared public releases; risk varies by setting."
+      }
     },
     "onward": {
-      "likelihood": null, "impact": 3, "confidence": "low", "previous_level": null,
-      "reason": {"ja": "WHOの12/4公表ではDRC国外の持続伝播を示す証拠なし。輸入後の検知と対応に国差があり、国外一律の判定は保留。", "en": "WHO's 4 Dec publication found no evidence of sustained transmission outside the DRC. Detection and response vary, so a single risk grade for onward transmission is withheld."},
-      "review": {"ja": "新規国、二次感染、または持続伝播の公的確認。", "en": "Official confirmation of a newly affected country, secondary cases or sustained transmission."}
+      "likelihood": null,
+      "impact": 3,
+      "confidence": "low",
+      "previous_level": null,
+      "reason": {
+        "ja": "WHOの12/4公表ではDRC国外の持続伝播を示す証拠なし。輸入後の検知と対応に国差があり、国外一律の判定は保留。",
+        "en": "WHO's 4 Dec publication found no evidence of sustained transmission outside the DRC. Detection and response vary, so a single risk grade for onward transmission is withheld."
+      },
+      "review": {
+        "ja": "新規国、二次感染、または持続伝播の公的確認。",
+        "en": "Official confirmation of a newly affected country, secondary cases or sustained transmission."
+      }
     }
   }
 }
