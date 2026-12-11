@@ -197,3 +197,6 @@ date,report_no,observed_sitrep,cumulative_confirmed,cumulative_deaths,crude_cfr,
 2026-12-04,N204,1,12668.0,6289.0,0.4964,0.5132,0.5044,0.5221,12254.0,12254.0,7.0,2.5,wilson_95_ci_conditional_on_fixed_delay_distribution,report_to_death_delay_adjusted_cfr_logistic_cdf
 2026-12-05,N205,1,12758.0,6332.0,0.4963,0.514,0.5052,0.5229,12318.0,12318.0,7.0,2.5,wilson_95_ci_conditional_on_fixed_delay_distribution,report_to_death_delay_adjusted_cfr_logistic_cdf
 2026-12-06,N206,1,12840.0,6384.0,0.4972,0.5163,0.5074,0.5251,12366.0,12366.0,7.0,2.5,wilson_95_ci_conditional_on_fixed_delay_distribution,report_to_death_delay_adjusted_cfr_logistic_cdf
+2026-12-07,N207,1,12888.0,6416.0,0.4978,0.5163,0.5075,0.5251,12426.0,12426.0,7.0,2.5,wilson_95_ci_conditional_on_fixed_delay_distribution,report_to_death_delay_adjusted_cfr_logistic_cdf
+2026-12-08,N208,1,12956.0,6445.0,0.4975,0.5163,0.5075,0.525,12484.0,12484.0,7.0,2.5,wilson_95_ci_conditional_on_fixed_delay_distribution,report_to_death_delay_adjusted_cfr_logistic_cdf
+2026-12-09,N209,1,13037.0,6495.0,0.4982,0.5175,0.5088,0.5263,12550.0,12550.0,7.0,2.5,wilson_95_ci_conditional_on_fixed_delay_distribution,report_to_death_delay_adjusted_cfr_logistic_cdf
