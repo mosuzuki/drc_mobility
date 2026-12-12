@@ -3337,3 +3337,31 @@ date,report_no,admin_level,province,health_zone,new_confirmed_cases,new_confirme
 2026-12-09,N209,health_zone,Nord-Kivu,Oicha,1,1,INSP SitRep_N209_09-12-2026_VF-1.pdf Table 2: explicit 24h notifications
 2026-12-09,N209,health_zone,Nord-Kivu,Vuhovi,2,2,INSP SitRep_N209_09-12-2026_VF-1.pdf Table 2: explicit 24h notifications
 2026-12-09,N209,health_zone,Tshopo,Makiso-Kisangani,1,0,INSP SitRep_N209_09-12-2026_VF-1.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,national,,,68,50,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,province,Ituri,,24,18,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,province,Nord-Kivu,,42,32,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,province,Haut-Uélé,,2,0,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,province,Tshopo,,0,0,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,province,Sud-Kivu,,0,0,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,province,Bas-Uélé,,0,0,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,province,Sud Ubangi,,0,0,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,province,Nord Ubangi,,0,0,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,health_zone,Ituri,Bunia,8,4,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,health_zone,Ituri,Lita,3,2,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,health_zone,Ituri,Mambasa,2,1,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,health_zone,Ituri,Mandima,3,4,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,health_zone,Ituri,Mongbwalu,1,0,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,health_zone,Ituri,Nizi,3,1,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,health_zone,Ituri,Rwampara,4,6,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,health_zone,Nord-Kivu,Beni,19,12,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,health_zone,Nord-Kivu,Butembo,4,5,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,health_zone,Nord-Kivu,Kalunguta,3,1,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,health_zone,Nord-Kivu,Katwa,7,7,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,health_zone,Nord-Kivu,Kyondo,4,1,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,health_zone,Nord-Kivu,Lubero,0,2,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,health_zone,Nord-Kivu,Mabalako,0,1,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,health_zone,Nord-Kivu,Masereka,2,0,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,health_zone,Nord-Kivu,Musienene,1,0,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,health_zone,Nord-Kivu,Mutwanga,1,2,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,health_zone,Nord-Kivu,Vuhovi,1,1,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
+2026-12-10,N210,health_zone,Haut-Uélé,Wamba,2,0,INSP SitRep_N210_10-12-2026_VF.pdf Table 2: explicit 24h notifications
