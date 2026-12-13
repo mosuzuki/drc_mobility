@@ -202,3 +202,4 @@ date,report_no,observed_sitrep,cumulative_confirmed,cumulative_deaths,crude_cfr,
 2026-12-09,N209,1,13037.0,6495.0,0.4982,0.5175,0.5088,0.5263,12550.0,12550.0,7.0,2.5,wilson_95_ci_conditional_on_fixed_delay_distribution,report_to_death_delay_adjusted_cfr_logistic_cdf
 2026-12-10,N210,1,13105.0,6545.0,0.4994,0.5187,0.51,0.5275,12617.0,12617.0,7.0,2.5,wilson_95_ci_conditional_on_fixed_delay_distribution,report_to_death_delay_adjusted_cfr_logistic_cdf
 2026-12-11,N211,1,13158.0,6575.0,0.4997,0.519,0.5103,0.5277,12668.0,12668.0,7.0,2.5,wilson_95_ci_conditional_on_fixed_delay_distribution,report_to_death_delay_adjusted_cfr_logistic_cdf
+2026-12-12,N212,1,13210.0,6598.0,0.4995,0.5172,0.5085,0.5258,12758.0,12758.0,7.0,2.5,wilson_95_ci_conditional_on_fixed_delay_distribution,report_to_death_delay_adjusted_cfr_logistic_cdf
