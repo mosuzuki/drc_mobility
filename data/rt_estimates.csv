@@ -213,3 +213,8 @@ date,report_no,observed_sitrep,new_confirmed,new_confirmed_smoothed,rt_median,rt
 2026-12-20,N220,1,72.0,61.571,0.811,0.633,1.038,15.0,6.0,renewal_equation_approx_reported_cases
 2026-12-21,N221,1,50.0,59.0,0.751,0.586,0.962,15.0,6.0,renewal_equation_approx_reported_cases
 2026-12-22,N222,1,69.0,62.286,0.819,0.639,1.048,15.0,6.0,renewal_equation_approx_reported_cases
+2026-12-23,N223,1,47.0,61.429,0.918,0.716,1.175,15.0,6.0,renewal_equation_approx_reported_cases
+2026-12-24,N224,1,71.0,64.714,1.059,0.826,1.356,15.0,6.0,renewal_equation_approx_reported_cases
+2026-12-25,N225,1,55.0,62.143,0.915,0.714,1.172,15.0,6.0,renewal_equation_approx_reported_cases
+2026-12-26,N226,1,81.0,63.571,1.036,0.808,1.326,15.0,6.0,renewal_equation_approx_reported_cases
+2026-12-27,N227,1,59.0,61.714,1.103,0.86,1.412,15.0,6.0,renewal_equation_approx_reported_cases
